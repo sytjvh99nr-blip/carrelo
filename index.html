@@ -89,6 +89,26 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 20px 25px
    <div class="field"><label for="groutBag">Poids du sac de joint (kg)</label><input id="groutBag" type="number" min="1" value="5"></div>
   </div>
  </div>
+
+ <div class="card">
+  <h3>4. Finitions et plinthes</h3>
+  <p class="intro">Estime les profils, les joints de dilatation et les plinthes nécessaires.</p>
+  <div class="grid">
+   <div class="field"><label for="doorWidth">Largeur totale des portes à déduire (m)</label><input id="doorWidth" type="number" min="0" step="0.01" value="0"></div>
+   <div class="field"><label for="skirtingHeight">Hauteur des plinthes (cm)</label><input id="skirtingHeight" type="number" min="1" step="0.5" value="8"></div>
+   <div class="field"><label for="skirtingType">Type de plinthes</label><select id="skirtingType"><option value="cut">Découpées dans le carrelage</option><option value="made">Déjà fabriquées</option></select></div>
+   <div class="field"><label for="skirtingLength">Longueur d'une plinthe / bande (cm)</label><input id="skirtingLength" type="number" min="1" step="1" value="60"></div>
+   <div class="field"><label for="skirtingPrice">Prix d'une plinthe fabriquée (€ / pièce)</label><input id="skirtingPrice" type="number" min="0" step="0.01" placeholder="Ex. 4.50"></div>
+   <div class="field"><label for="skirtingCutPrice">Prix du carrelage pour plinthes (€/m²)</label><input id="skirtingCutPrice" type="number" min="0" step="0.01" placeholder="Si différent du sol"></div>
+   <div class="field"><label for="profileMl">Baguettes / profils d'angle nécessaires (ml)</label><input id="profileMl" type="number" min="0" step="0.1" value="0"></div>
+   <div class="field"><label for="profileLength">Longueur d'une baguette (m)</label><input id="profileLength" type="number" min="0.1" step="0.1" value="2.5"></div>
+   <div class="field"><label for="profilePrice">Prix d'une baguette (€ / pièce)</label><input id="profilePrice" type="number" min="0" step="0.01" placeholder="Ex. 12"></div>
+   <div class="field"><label for="movementMl">Joints de dilatation / fractionnement (ml)</label><input id="movementMl" type="number" min="0" step="0.1" value="0"></div>
+   <div class="field"><label for="movementLength">Longueur d'un profilé (m)</label><input id="movementLength" type="number" min="0.1" step="0.1" value="2.5"></div>
+   <div class="field"><label for="movementPrice">Prix d'un profilé (€ / pièce)</label><input id="movementPrice" type="number" min="0" step="0.01" placeholder="Ex. 18"></div>
+  </div>
+  <small class="hint">Les longueurs de profils et de joints de dilatation sont à saisir selon le calepinage et les règles applicables au chantier. Le calcul des plinthes déduit la largeur totale des portes du périmètre de la pièce.</small>
+ </div>
  <div class="actions"><button class="primary" id="calculate">Calculer mon chantier</button><button class="secondary" id="resetCalc">Réinitialiser</button></div>
  <div id="calcResults" class="card hidden" aria-live="polite">
   <h3>Résultat estimatif</h3><div class="results" id="metrics"></div>
@@ -125,7 +145,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 20px 25px
  <div id="projectList"><div class="empty">Tu n'as pas encore de chantier.<br>Crée ton premier projet juste au-dessus.</div></div>
 </section>
 </main>
-<footer>CARRELO — Version de travail V2 · Les quantités sont des estimations à vérifier sur chantier.</footer>
+<footer>CARRELO — Version de travail V2.1 · Les quantités sont des estimations à vérifier sur chantier.</footer>
 <script>
 const $=id=>document.getElementById(id);
 let lastCalc=null, photosForEdit=[];
@@ -137,18 +157,33 @@ function readCalc(){
  const area=Math.max(0,num('length')*num('width')-num('extraArea'));
  const tileW=num('tileW'), tileH=num('tileH'), waste=num('waste');
  if(area<=0||tileW<=0||tileH<=0) return null;
- const tileArea=tileW*tileH/10000, tileCount=Math.ceil(area*(1+waste/100)/tileArea);
- const adhesiveKg=area*num('coverage'), bagWeight=Math.max(1,num('adhBag')), adhesiveBags=Math.ceil(adhesiveKg/bagWeight);
- // Approximation EN 13888-style consumption formula; product datasheet takes precedence.
+ const perimeter=Math.max(0,2*(num('length')+num('width'))-num('doorWidth'));
+ const skirtingMl=perimeter;
+ const skirtingHeight=num('skirtingHeight');
+ const skirtingLength=num('skirtingLength');
+ const skirtingPieces=skirtingLength>0?Math.ceil(skirtingMl/(skirtingLength/100)):0;
+ const skirtingExtraArea=$('skirtingType').value==='cut'?(skirtingMl*skirtingHeight/100):0;
+ const tileArea=tileW*tileH/10000;
+ const floorTileCount=Math.ceil(area*(1+waste/100)/tileArea);
+ const skirtingTileCount=$('skirtingType').value==='cut'?Math.ceil(skirtingExtraArea*(1+waste/100)/tileArea):0;
+ const tileCount=floorTileCount+skirtingTileCount;
+ const adhesiveKg=(area+skirtingExtraArea)*num('coverage'), bagWeight=Math.max(1,num('adhBag')), adhesiveBags=Math.ceil(adhesiveKg/bagWeight);
  const jointMm=Math.max(1,num('joint')), thickMm=Math.max(1,num('thickness'));
  const groutKgM2=((tileW+tileH)/(tileW*tileH))*jointMm*thickMm*1.6;
- const groutKg=area*groutKgM2, groutBags=Math.ceil(groutKg/Math.max(1,num('groutBag')));
- const boxArea=num('boxArea'), boxes=boxArea?Math.ceil(area*(1+waste/100)/boxArea):null;
+ const groutKg=(area+skirtingExtraArea)*groutKgM2, groutBags=Math.ceil(groutKg/Math.max(1,num('groutBag')));
+ const boxArea=num('boxArea'), boxes=boxArea?Math.ceil((area+skirtingExtraArea)*(1+waste/100)/boxArea):null;
+ const profilePieces=num('profileLength')>0?Math.ceil(num('profileMl')/num('profileLength')):0;
+ const movementPieces=num('movementLength')>0?Math.ceil(num('movementMl')/num('movementLength')):0;
  let budget=0, hasPrice=false;
  if($('price').value!=='' ){budget+=area*(1+waste/100)*num('price');hasPrice=true}
+ if($('skirtingType').value==='cut' && $('skirtingCutPrice').value==='') budget+=skirtingExtraArea*(1+waste/100)*num('price');
  if($('adhPrice').value!=='' ){budget+=adhesiveBags*num('adhPrice');hasPrice=true}
  if($('groutPrice').value!=='' ){budget+=groutBags*num('groutPrice');hasPrice=true}
- return {area,tileCount,waste,adhesiveKg,adhesiveBags,groutKg,groutBags,boxes,budget,hasPrice,tileW,tileH,jointMm,thickMm};
+ if($('skirtingType').value==='made' && $('skirtingPrice').value!==''){budget+=skirtingPieces*num('skirtingPrice');hasPrice=true}
+ if($('skirtingType').value==='cut' && $('skirtingCutPrice').value!==''){budget+=skirtingExtraArea*(1+waste/100)*num('skirtingCutPrice');hasPrice=true}
+ if($('profilePrice').value!==''){budget+=profilePieces*num('profilePrice');hasPrice=true}
+ if($('movementPrice').value!==''){budget+=movementPieces*num('movementPrice');hasPrice=true}
+ return {area,tileCount,floorTileCount,skirtingTileCount,skirtingMl,skirtingPieces,skirtingExtraArea,skirtingType:$('skirtingType').value,waste,adhesiveKg,adhesiveBags,groutKg,groutBags,boxes,budget,hasPrice,tileW,tileH,jointMm,thickMm,profilePieces,profileMl:num('profileMl'),movementPieces,movementMl:num('movementMl')};
 }
 function calculate(){
  const r=readCalc(); if(!r){alert('Renseigne une longueur, une largeur et un format de carreau valides.');return}
@@ -156,12 +191,12 @@ function calculate(){
  const items=[
  ['Surface nette',fmt(r.area,2)+' m²'],['Carreaux à prévoir',fmt(r.tileCount,0)+' unités'],
  ['Colle estimée',fmt(r.adhesiveKg,1)+' kg'],['Sacs de colle',fmt(r.adhesiveBags,0)+' sacs'],
- ['Joint estimé',fmt(r.groutKg,2)+' kg'],['Sacs de joint',fmt(r.groutBags,0)+' sacs']
+ ['Joint estimé',fmt(r.groutKg,2)+' kg'],['Sacs de joint',fmt(r.groutBags,0)+' sacs'],['Plinthes',fmt(r.skirtingMl,2)+' ml'],['Pièces de plinthes',fmt(r.skirtingPieces,0)+' pièces'],['Baguettes d’angle',fmt(r.profilePieces,0)+' pièces'],['Profils de dilatation',fmt(r.movementPieces,0)+' pièces']
  ];
  if(r.boxes!==null)items.push(['Boîtes de carrelage',fmt(r.boxes,0)+' boîtes']);
  $('metrics').innerHTML=items.map(x=>`<div class="metric"><b>${x[1]}</b><span>${x[0]}</span></div>`).join('');
  $('budget').textContent=r.hasPrice?fmt(r.budget,2)+' €':'Ajoute les prix pour obtenir une estimation';
- $('calcNote').textContent=`Calcul basé sur ${r.waste}% de marge. Colle : consommation saisie de ${fmt(num('coverage'),1)} kg/m². Joint : estimation indicative selon dimensions et joint de ${r.jointMm} mm. Prévois une vérification avec les fiches techniques et les conditions réelles du support.`;
+ $('calcNote').textContent=`Calcul basé sur ${r.waste}% de marge. Plinthes : ${r.skirtingType==='cut'?'découpées dans le carrelage (surface supplémentaire estimée)':'déjà fabriquées'}. Les profils et joints de dilatation sont calculés à partir des longueurs saisies. Colle : ${fmt(num('coverage'),1)} kg/m². Vérifie les fiches techniques et les conditions réelles du support.`;
 }
 function getProjects(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]').map(p=>({...p,tasks:Array.isArray(p.tasks)?p.tasks:DEFAULT_TASKS.map(label=>({label,done:false})),start:p.start||'',deadline:p.deadline||''}))}catch(e){return []}}
 function putProjects(list){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(list));return true}catch(e){alert('Le stockage du navigateur est plein. Réduis le nombre ou la taille des photos puis réessaie.');return false}}
@@ -193,7 +228,7 @@ window.deleteProject=id=>{if(!confirm('Supprimer ce chantier ? Cette action est 
 $('saveAsProject').onclick=()=>{const r=lastCalc||readCalc();if(!r)return;$('projectLength').value=$('length').value;$('projectWidth').value=$('width').value;$('projectName').value='Mon chantier — '+new Date().toLocaleDateString('fr-FR');$('projectBudget').value=r.hasPrice?r.budget.toFixed(2):'';$('projectTile').value=`Carrelage ${r.tileW} × ${r.tileH} cm`;$('projectRoom').value='Autre';document.querySelector('[data-tab="projects"]').click();$('projectName').focus()};
 $('projectList').addEventListener('change',e=>{const box=e.target;if(!box.matches('input[type=checkbox][data-project]'))return;const list=getProjects(),p=list.find(x=>x.id===box.dataset.project),i=Number(box.dataset.task);if(!p||!p.tasks[i])return;p.tasks[i].done=box.checked;if(putProjects(list))renderProjects()});
 $('calculate').onclick=calculate;
-$('resetCalc').onclick=()=>{['length','width','extraArea','price','boxArea','adhPrice','groutPrice'].forEach(id=>$(id).value='');$('tilePreset').value='60x60';$('tileW').value=60;$('tileH').value=60;$('waste').value=10;$('joint').value=3;$('thickness').value=9;$('coverage').value=5;$('adhBag').value=25;$('groutBag').value=5;$('calcResults').classList.add('hidden');lastCalc=null};
+$('resetCalc').onclick=()=>{['length','width','extraArea','price','boxArea','adhPrice','groutPrice','skirtingPrice','skirtingCutPrice','profilePrice','movementPrice'].forEach(id=>$(id).value='');$('tilePreset').value='60x60';$('tileW').value=60;$('tileH').value=60;$('waste').value=10;$('joint').value=3;$('thickness').value=9;$('coverage').value=5;$('adhBag').value=25;$('groutBag').value=5;$('doorWidth').value=0;$('skirtingHeight').value=8;$('skirtingType').value='cut';$('skirtingLength').value=60;$('profileMl').value=0;$('profileLength').value=2.5;$('movementMl').value=0;$('movementLength').value=2.5;$('calcResults').classList.add('hidden');lastCalc=null};
 $('tilePreset').onchange=()=>{const v=$('tilePreset').value;if(v!=='custom'){const [w,h]=v.split('x');$('tileW').value=w;$('tileH').value=h}};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));if(b.dataset.tab==='projects')renderProjects()});
 renderProjects();calculate();
