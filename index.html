@@ -164,7 +164,7 @@ function putProjects(list){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(l
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderProjects(){
  const list=getProjects();$('projectCount').textContent=list.length+' chantier'+(list.length>1?'s':'');
- if(!list.length){$('projectList').innerHTML='<div class="empty">Tu n\\'as pas encore de chantier.<br>Crée ton premier projet juste au-dessus.</div>';return}
+ if(!list.length){$('projectList').innerHTML="<div class='empty'>Tu n'as pas encore de chantier.<br>Crée ton premier projet juste au-dessus.</div>";return}
  $('projectList').innerHTML=list.map(p=>`<article class="project"><div class="project-head"><div><h3>${safe(p.name)}</h3><p>${safe(p.room)} · ${safe(p.length||'—')} m × ${safe(p.width||'—')} m</p></div><span class="pill">${safe(p.status)}</span></div><p style="margin-top:8px">${safe(p.tile||'Carrelage non renseigné')} · Budget : ${p.budget?fmt(Number(p.budget),2)+' €':'non renseigné'}</p>${p.notes?`<p style="margin-top:7px">${safe(p.notes)}</p>`:''}${p.photos?.length?`<div class="photo-preview">${p.photos.map(src=>`<img src="${src}" alt="Photo du chantier">`).join('')}</div>`:''}<div class="actions"><button class="secondary" onclick="editProject('${p.id}')">Modifier</button><button class="danger" onclick="deleteProject('${p.id}')">Supprimer</button></div></article>`).join('');
 }
 async function loadPhotos(files){
