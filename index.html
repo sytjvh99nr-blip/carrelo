@@ -153,6 +153,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 20px 25px
   <p class="note">Schéma indicatif : le contour représente la pièce et chaque rectangle représente un carreau, y compris les morceaux coupés en rive.</p>
   <div id="layoutDrawing" style="width:100%;overflow:auto;background:#f4f6f2;border-radius:12px;padding:8px"></div>
   <div class="results" id="layoutMetrics"></div>
+  <div class="card" id="cutAssistant"><h3>Assistant de découpe</h3><p class="note">Estimation théorique : CARRELO regroupe les morceaux et cherche à les placer sur des carreaux neufs pour limiter les chutes.</p><div id="cutSummary" class="results"></div><div id="cutList"></div><p class="note" id="cutCaveat"></p></div>
   <p class="note" id="layoutAdvice"></p>
  </div>
  <div class="card">
@@ -188,7 +189,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 20px 25px
  <div id="projectList"><div class="empty">Tu n'as pas encore de chantier.<br>Crée ton premier projet juste au-dessus.</div></div>
 </section>
 </main>
-<footer>CARRELO — Version de travail V3.1 — Deux modes de calepinage · Les quantités sont des estimations à vérifier sur chantier.</footer>
+<footer>CARRELO — Version de travail V3.2 — Deux modes de calepinage · Les quantités sont des estimations à vérifier sur chantier.</footer>
 <script>
 const $=id=>document.getElementById(id);
 let lastCalc=null, photosForEdit=[];
@@ -284,6 +285,26 @@ function updateLayoutMode(){
 $('layMode').onchange=updateLayoutMode;
 $('layStart').onchange=()=> $('layCustomOffsets').classList.toggle('hidden',$('layStart').value!=='custom');
 updateLayoutMode();
+function packCutPieces(pieces,tileW,tileH,kerf){
+ // Heuristique MaxRects : estimation de débit 2D, rotation autorisée.
+ const bins=[];
+ const sorted=[...pieces].sort((a,b)=>Math.max(b.w,b.h)-Math.max(a.w,a.h)||b.w*b.h-a.w*a.h);
+ for(const piece of sorted){
+  const pw=piece.w+kerf,ph=piece.h+kerf;let best=null;
+  for(let bi=0;bi<bins.length;bi++)for(const free of bins[bi].free){
+   for(const rot of [false,true]){const w=rot?ph:pw,h=rot?pw:ph;if(w<=free.w+1e-8&&h<=free.h+1e-8){const short=Math.min(free.w-w,free.h-h),long=Math.max(free.w-w,free.h-h),score=[short,long];if(!best||score[0]<best.score[0]||(score[0]===best.score[0]&&score[1]<best.score[1]))best={bi,free,w,h,score};}}
+  }
+  if(!best){if((pw>tileW||ph>tileH)&&(ph>tileW||pw>tileH))return {bins:Infinity,placed:pieces.length};bins.push({free:[{x:0,y:0,w:tileW,h:tileH}],used:[]});
+   const b=bins[bins.length-1];let placed=false;for(const rot of [false,true]){const w=rot?ph:pw,h=rot?pw:ph;if(w<=tileW&&h<=tileH){best={bi:bins.length-1,free:b.free[0],w,h,score:[tileW-w,tileH-h]};placed=true;break;}}if(!placed)return {bins:Infinity,placed:pieces.length};
+  }
+  const bin=bins[best.bi],f=best.free,x=f.x,y=f.y;bin.used.push({x,y,w:best.w,h:best.h});
+  const next=[];for(const r of bin.free){if(x>=r.x+r.w||x+best.w<=r.x||y>=r.y+r.h||y+best.h<=r.y){next.push(r);continue;}
+   if(x>r.x)next.push({x:r.x,y:r.y,w:x-r.x,h:r.h});if(x+best.w<r.x+r.w)next.push({x:x+best.w,y:r.y,w:r.x+r.w-(x+best.w),h:r.h});if(y>r.y)next.push({x:r.x,y:r.y,w:r.w,h:y-r.y});if(y+best.h<r.y+r.h)next.push({x:r.x,y:y+best.h,w:r.w,h:r.y+r.h-(y+best.h)});
+  }
+  const clean=next.filter((r,i)=>!next.some((q,k)=>k!==i&&q.x<=r.x+1e-8&&q.y<=r.y+1e-8&&q.x+q.w>=r.x+r.w-1e-8&&q.y+q.h>=r.y+r.h-1e-8));bin.free=clean;
+ }
+ return {bins:bins.length,placed:pieces.length};
+}
 function drawLayout(){
  const L=Number($('layLength').value),W=Number($('layWidth').value),j=Number($('layJoint').value)/1000;
  let tw=Number($('layTileW').value)/100,th=Number($('layTileH').value)/100;
@@ -298,7 +319,7 @@ function drawLayout(){
   originX=Number($('layOffsetX').value)/100;originY=Number($('layOffsetY').value)/100;startLabel='point libre défini par coordonnées';
  }else if(pro){startLabel='depuis le mur de référence'}
  const scale=Math.min(560/L,360/W),svgW=L*scale,svgH=W*scale;
- let rects='',total=0,full=0,cut=0,minRive=Infinity,cutWidths=[];
+ let rects='',total=0,full=0,cut=0,cutWidths=[],cutPieces=[];
  const rows=Math.ceil(W/pitchY)+Math.ceil(Math.abs(originY)/pitchY)+4,cols=Math.ceil(L/pitchX)+Math.ceil(Math.abs(originX)/pitchX)+4;
  for(let r=-rows;r<rows;r++){
   const offset=stagger&&(r%2!==0)?pitchX/2:0;
@@ -306,9 +327,9 @@ function drawLayout(){
    const x=originX+c*pitchX-offset,y=originY+r*pitchY;
    const x0=Math.max(0,x),y0=Math.max(0,y),x1=Math.min(L,x+tw),y1=Math.min(W,y+th);
    if(x1<=x0||y1<=y0)continue;
-   const isFull=(x>=-0.00001&&y>=-0.00001&&x+tw<=L+0.00001&&y+th<=W+0.00001);
-   total++;if(isFull)full++;else{cut++;const cw=x1-x0,ch=y1-y0; if(cw<tw-0.00001)cutWidths.push(cw*100);if(ch<th-0.00001)cutWidths.push(ch*100);}
-   rects+=`<rect x="${(x0*scale).toFixed(2)}" y="${(y0*scale).toFixed(2)}" width="${((x1-x0)*scale).toFixed(2)}" height="${((y1-y0)*scale).toFixed(2)}" fill="${isFull?'#dce9df':'#f3d9a8'}" stroke="#456456" stroke-width="1.3"/>`;
+   const cw=x1-x0,ch=y1-y0,isFull=(x>=-0.00001&&y>=-0.00001&&x+tw<=L+0.00001&&y+th<=W+0.00001);
+   total++;if(isFull)full++;else{cut++;cutPieces.push({w:cw,h:ch});if(cw<tw-0.00001)cutWidths.push(cw*100);if(ch<th-0.00001)cutWidths.push(ch*100);}
+   rects+=`<rect x="${(x0*scale).toFixed(2)}" y="${(y0*scale).toFixed(2)}" width="${(cw*scale).toFixed(2)}" height="${(ch*scale).toFixed(2)}" fill="${isFull?'#dce9df':'#f3d9a8'}" stroke="#456456" stroke-width="1.3"/>`;
   }
  }
  const svg=`<svg viewBox="0 0 ${svgW.toFixed(1)} ${svgH.toFixed(1)}" width="100%" style="max-width:620px;display:block;margin:auto" xmlns="http://www.w3.org/2000/svg"><rect width="${svgW}" height="${svgH}" fill="white" stroke="#123d32" stroke-width="3"/>${rects}</svg>`;
@@ -317,8 +338,15 @@ function drawLayout(){
  const metrics=[['Surface de la pièce',fmt(area,2)+' m²'],['Carreaux entiers visibles',full],['Emplacements avec coupe',cut],['Emplacements représentés',total],['Équivalent théorique par surface',theoretical+' carreaux']];
  if(pro){const minCut=Math.max(0,Number($('layMinCut').value)||0);const tiny=cutWidths.filter(v=>v+0.001<minCut);metrics.push(['Plus petite rive dessinée',cutWidths.length?fmt(Math.min(...cutWidths),1)+' cm':'Aucune']);metrics.push(['Rives sous le seuil choisi',tiny.length]);}
  $('layoutMetrics').innerHTML=metrics.map(x=>`<div class="metric"><b>${x[1]}</b><span>${x[0]}</span></div>`).join('');
+ const kerf=0.003,packed=packCutPieces(cutPieces,tw,th,kerf),buyEstimate=full+packed.bins;
+ const dims={};for(const piece of cutPieces){const key=`${fmt(piece.w*100,1)} × ${fmt(piece.h*100,1)} cm`;dims[key]=(dims[key]||0)+1;}
+ const dimRows=Object.entries(dims).sort((a,b)=>b[1]-a[1]).map(([d,n])=>`<tr><td>${d}</td><td>${n}</td></tr>`).join('');
+ $('cutSummary').innerHTML=[['Carreaux entiers nécessaires',full],['Carreaux neufs estimés pour les coupes',Number.isFinite(packed.bins)?packed.bins:'À vérifier'],['Total estimé à prévoir',Number.isFinite(buyEstimate)?buyEstimate:'À vérifier'],['Morceaux de coupe à produire',cutPieces.length]].map(x=>`<div class="metric"><b>${x[1]}</b><span>${x[0]}</span></div>`).join('');
+ $('cutList').innerHTML=cutPieces.length?`<h4>Liste des morceaux à découper</h4><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:8px">Dimension du morceau</th><th style="text-align:left;padding:8px">Quantité</th></tr></thead><tbody>${dimRows}</tbody></table></div>`:'<p class="note">Aucune coupe nécessaire selon cette implantation.</p>';
+ const tileCountArea=full*tileArea+cutPieces.reduce((sum,p)=>sum+p.w*p.h,0),waste=Number.isFinite(packed.bins)?Math.max(0,(packed.bins*tileArea-cutPieces.reduce((sum,p)=>sum+p.w*p.h,0))):0;
+ $('cutCaveat').textContent=`Optimisation indicative avec placement rectangulaire des morceaux, rotation autorisée et trait de coupe estimé à 3 mm. Surface des morceaux : ${fmt(cutPieces.reduce((sum,p)=>sum+p.w*p.h,0),2)} m². Chutes théoriques dans les carreaux dédiés aux coupes : ${fmt(waste,2)} m². Prévois une marge adaptée au chantier : ce calcul ne remplace pas un plan de débit validé par le carreleur.`;
  const warning=pro&&cutWidths.some(v=>v+0.001<Math.max(0,Number($('layMinCut').value)||0))?' Certaines coupes sont inférieures au seuil choisi : envisage un autre départ ou une autre orientation.':'';
- $('layoutAdvice').textContent=`Mode ${pro?'professionnel':'particulier'} · départ ${startLabel} · disposition ${stagger?'décalée à 1/2':'droite'} · joint ${fmt(j*1000,1)} mm · orientation ${$('layDirection').value==='rotate'?'tournée':'indiquée'}. Le nombre d'emplacements coupés ne correspond pas au nombre de carreaux à acheter : certaines chutes peuvent être réutilisables.${warning} Vérifie les dimensions réelles et le plan sur place.`;
+ $('layoutAdvice').textContent=`Mode ${pro?'professionnel':'particulier'} · départ ${startLabel} · disposition ${stagger?'décalée à 1/2':'droite'} · joint ${fmt(j*1000,1)} mm · orientation ${$('layDirection').value==='rotate'?'tournée':'indiquée'}. Le nombre d'emplacements coupés n'est pas le nombre de carreaux à acheter : l'assistant estime le regroupement des morceaux. ${warning} Vérifie les dimensions réelles et le plan sur place.`;
  $('layoutResults').classList.remove('hidden');
 }
 $('drawLayout').onclick=drawLayout;
