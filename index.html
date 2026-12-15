@@ -1,122 +1,195 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#17251f">
-  <title>CARRELO — Calculateur de carrelage</title>
-  <style>
-    :root{--ink:#17251f;--muted:#66736c;--paper:#f5f6f2;--card:#fff;--line:#e1e7e1;--green:#286348;--lime:#d9efdf;--shadow:0 16px 45px rgba(22,42,31,.08)}
-    *{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    .wrap{max-width:1080px;margin:auto;padding:28px 20px 56px}
-    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:42px}
-    .brand{font-size:25px;font-weight:900;letter-spacing:-1.5px}.brand span{color:var(--green)}
-    .tag{font-size:12px;color:var(--muted);letter-spacing:1.5px;font-weight:700}
-    .hero{max-width:700px;margin:0 auto 28px;text-align:center}.eyebrow{display:inline-block;background:var(--lime);color:var(--green);font-size:11px;font-weight:800;letter-spacing:1.2px;padding:7px 11px;border-radius:30px}
-    h1{font-size:clamp(34px,6vw,54px);line-height:1.05;letter-spacing:-2px;margin:18px 0 12px}.hero p{color:var(--muted);margin:0;font-size:17px}
-    .layout{display:grid;grid-template-columns:1.1fr .9fr;gap:20px;align-items:start}
-    .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:25px;box-shadow:var(--shadow)}
-    h2{font-size:18px;margin:0 0 5px;letter-spacing:-.3px}.sub{color:var(--muted);font-size:13px;margin:0 0 22px}
-    .grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
-    label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
-    .field{margin-bottom:17px} input,select{width:100%;border:1px solid #d8e0d9;border-radius:11px;padding:13px 12px;font:inherit;color:var(--ink);background:#fff;outline:none}
-    input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(40,99,72,.12)}
-    .unit{position:relative}.unit input{padding-right:48px}.unit em{position:absolute;right:13px;top:12px;color:var(--muted);font-style:normal;font-size:13px}
-    .range{display:flex;gap:8px}.range button{flex:1;padding:11px 8px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-weight:750;cursor:pointer}.range button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
-    .result{background:#17251f;color:white;border-radius:18px;padding:24px;position:sticky;top:18px}
-    .result .kicker{color:#b9c9bf;font-size:11px;letter-spacing:1.4px;font-weight:800}.big{font-size:43px;line-height:1.15;font-weight:900;letter-spacing:-1.8px;margin:10px 0 3px}.big small{font-size:17px;letter-spacing:0;font-weight:700}
-    .result .desc{color:#c4d0c8;font-size:13px;margin:0 0 21px}
-    .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:13px}.stat span{display:block;color:#b9c9bf;font-size:11px}.stat strong{font-size:19px;display:block;margin-top:3px}
-    .price{border-top:1px solid rgba(255,255,255,.16);margin-top:17px;padding-top:16px;display:flex;justify-content:space-between;align-items:center}.price span{color:#c4d0c8;font-size:13px}.price strong{font-size:23px}
-    .hint{font-size:12px;color:#c4d0c8;margin:13px 0 0}
-    .actions{display:flex;gap:10px;margin-top:17px}.actions button{flex:1;border:0;border-radius:11px;padding:12px;font-weight:800;cursor:pointer}.primary{background:#d9efdf;color:#17251f}.secondary{background:rgba(255,255,255,.12);color:#fff}
-    .note{margin:20px auto 0;max-width:1080px;color:var(--muted);font-size:12px;text-align:center}
-    footer{margin-top:42px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-    @media(max-width:760px){.layout{grid-template-columns:1fr}.result{position:static}.wrap{padding:20px 14px 40px}header{margin-bottom:30px}.card{padding:20px}}
-    @media(max-width:420px){.grid{grid-template-columns:1fr;gap:0}.big{font-size:38px}}
-    @media print{body{background:#fff}.wrap{max-width:none;padding:0}.card,.result{box-shadow:none}.actions,footer,.hero p{display:none}.layout{grid-template-columns:1fr 1fr}}
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#123d32">
+<title>CARRELO — Calculateur & Mon chantier</title>
+<style>
+:root{--green:#123d32;--green2:#1d5a49;--lime:#c8ed83;--bg:#f4f6f2;--card:#fff;--ink:#17231e;--muted:#66736c;--line:#e1e8e1;--red:#a83c36}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:var(--green);color:white;padding:22px 18px 18px;border-radius:0 0 24px 24px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:900;letter-spacing:2px;font-size:23px}.tag{font-size:12px;color:#d4e6d9}
+header h1{font-size:25px;line-height:1.15;margin:23px 0 7px;max-width:520px}header p{margin:0;color:#d8e6dd;font-size:14px}
+nav{display:flex;gap:8px;padding:14px 14px 0;max-width:900px;margin:auto}
+nav button{flex:1;border:1px solid var(--line);background:white;color:var(--muted);padding:12px 8px;border-radius:13px;font-weight:700}
+nav button.active{background:var(--green);color:white;border-color:var(--green)}
+main{max-width:900px;margin:auto;padding:16px 14px 50px}
+.panel{display:none}.panel.active{display:block}
+h2{font-size:21px;margin:10px 0 5px}.intro{color:var(--muted);font-size:14px;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 3px 14px #173c2c08}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;font-size:13px;font-weight:700;color:#46554c;margin:0 0 6px}
+input,select,textarea{width:100%;border:1px solid #d6dfd7;border-radius:11px;padding:12px;font:inherit;background:#fff;color:var(--ink);min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid #b9dba0;border-color:var(--green2)}
+.field{margin:10px 0}.unit{position:relative}
+small.hint{display:block;color:var(--muted);font-size:12px;margin-top:5px}
+button.primary,.secondary,.danger{border:0;border-radius:12px;padding:13px 15px;font-weight:800;font-size:14px;cursor:pointer}
+.primary{background:var(--green);color:white}.secondary{background:#eaf1e9;color:var(--green)}.danger{background:#fff0ef;color:var(--red)}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.actions button{flex:1}
+.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}
+.metric{background:#f0f5ef;border-radius:13px;padding:12px}.metric b{display:block;font-size:22px;color:var(--green)}.metric span{font-size:12px;color:var(--muted)}
+.total{background:var(--green);color:white;border-radius:15px;padding:15px;margin-top:12px}.total b{font-size:25px}
+.project{border:1px solid var(--line);border-radius:15px;padding:14px;margin:10px 0;background:#fff}
+.project-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.project h3{margin:0 0 4px;font-size:17px}.project p{margin:0;color:var(--muted);font-size:13px}
+.pill{display:inline-block;background:#edf4e9;color:var(--green);font-size:11px;font-weight:800;padding:5px 8px;border-radius:20px}
+.empty{text-align:center;padding:25px 15px;color:var(--muted)}
+.photo-preview{display:flex;gap:8px;overflow:auto;margin-top:10px}.photo-preview img{width:90px;height:90px;object-fit:cover;border-radius:10px}
+.note{font-size:12px;color:var(--muted);line-height:1.5}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 20px 25px}
+.hidden{display:none!important}
+@media(min-width:650px){header{padding:28px max(24px,calc((100vw - 860px)/2))}header h1{font-size:32px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.results{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
 </head>
 <body>
-  <main class="wrap">
-    <header><div class="brand">CARRE<span>LO</span></div><div class="tag">LE CARRELAGE, SIMPLIFIÉ.</div></header>
-    <section class="hero">
-      <span class="eyebrow">OUTIL GRATUIT · VERSION 1</span>
-      <h1>Votre chantier,<br>bien calculé.</h1>
-      <p>Estimez le nombre de carreaux à prévoir et votre budget en quelques secondes.</p>
-    </section>
-    <section class="layout">
-      <div class="card">
-        <h2>Les dimensions de votre pièce</h2>
-        <p class="sub">Renseignez les mesures et le format de vos carreaux.</p>
-        <div class="grid">
-          <div class="field"><label for="length">Longueur de la pièce</label><div class="unit"><input id="length" type="number" min="0" step="0.01" value="5"><em>m</em></div></div>
-          <div class="field"><label for="width">Largeur de la pièce</label><div class="unit"><input id="width" type="number" min="0" step="0.01" value="4"><em>m</em></div></div>
-        </div>
-        <h2 style="margin-top:7px">Le format du carrelage</h2>
-        <p class="sub">Vous pouvez choisir un format courant ou saisir vos dimensions.</p>
-        <div class="field"><label for="preset">Format prédéfini</label><select id="preset">
-          <option value="60x60">60 × 60 cm</option><option value="30x30">30 × 30 cm</option><option value="45x45">45 × 45 cm</option><option value="80x80">80 × 80 cm</option><option value="120x120">120 × 120 cm</option><option value="custom">Format personnalisé</option>
-        </select></div>
-        <div class="grid">
-          <div class="field"><label for="tileL">Longueur du carreau</label><div class="unit"><input id="tileL" type="number" min="1" step="0.1" value="60"><em>cm</em></div></div>
-          <div class="field"><label for="tileW">Largeur du carreau</label><div class="unit"><input id="tileW" type="number" min="1" step="0.1" value="60"><em>cm</em></div></div>
-        </div>
-        <div class="field"><label>Marge pour les découpes et la casse</label><div class="range" id="waste">
-          <button type="button" data-value="5">5 %</button><button type="button" data-value="10" class="active">10 %</button><button type="button" data-value="15">15 %</button>
-        </div></div>
-        <div class="grid">
-          <div class="field"><label for="boxTiles">Carreaux par carton (facultatif)</label><input id="boxTiles" type="number" min="1" step="1" placeholder="Ex. 4"></div>
-          <div class="field"><label for="price">Prix au m² (facultatif)</label><div class="unit"><input id="price" type="number" min="0" step="0.01" placeholder="Ex. 24.90"><em>€</em></div></div>
-        </div>
-      </div>
-      <aside class="result" aria-live="polite">
-        <div class="kicker">VOTRE ESTIMATION</div>
-        <div class="big" id="tiles">153 <small>carreaux</small></div>
-        <p class="desc">Quantité à prévoir, marge incluse.</p>
-        <div class="stats">
-          <div class="stat"><span>Surface de la pièce</span><strong id="area">20,00 m²</strong></div>
-          <div class="stat"><span>Surface avec marge</span><strong id="areaWaste">22,00 m²</strong></div>
-          <div class="stat"><span>Nombre de cartons</span><strong id="boxes">—</strong></div>
-          <div class="stat"><span>Format sélectionné</span><strong id="format">60 × 60</strong></div>
-        </div>
-        <div class="price"><span>Budget estimé</span><strong id="budget">—</strong></div>
-        <p class="hint">Le calcul est une estimation théorique. La disposition, les découpes, les obstacles et les lots peuvent modifier la quantité réelle.</p>
-        <div class="actions"><button class="primary" id="print">Imprimer</button><button class="secondary" id="reset">Réinitialiser</button></div>
-      </aside>
-    </section>
-    <p class="note">CARRELO est un outil d'aide au calcul. Vérifiez toujours les mesures sur place et les indications du fabricant avant achat.</p>
-    <footer><span>© CARRELO — Projet en développement</span><span>Calcul local : aucune donnée n'est envoyée.</span></footer>
-  </main>
+<header>
+ <div class="top"><div class="brand">CARRELO</div><div class="tag">L'outil malin du carrelage</div></div>
+ <h1>Prépare tes travaux.<br>Maîtrise ton chantier.</h1>
+ <p>Calcule tes matériaux et garde tes projets au même endroit.</p>
+</header>
+<nav>
+ <button class="active" data-tab="calc">Calculateur</button>
+ <button data-tab="projects">Mon chantier</button>
+</nav>
+<main>
+<section id="calc" class="panel active">
+ <h2>Calculateur intelligent</h2>
+ <p class="intro">Estime les carreaux et les principaux matériaux nécessaires à ta pièce.</p>
+ <div class="card">
+  <h3>1. Dimensions de la pièce</h3>
+  <div class="grid">
+   <div class="field"><label for="length">Longueur (m)</label><input id="length" type="number" min="0" step="0.01" value="4"></div>
+   <div class="field"><label for="width">Largeur (m)</label><input id="width" type="number" min="0" step="0.01" value="3"></div>
+   <div class="field"><label for="extraArea">Surface à déduire (m²)</label><input id="extraArea" type="number" min="0" step="0.01" value="0"></div>
+  </div>
+  <small class="hint">Pour une pièce rectangulaire. Déduis ici les zones non carrelées, si besoin.</small>
+ </div>
+ <div class="card">
+  <h3>2. Carrelage et pose</h3>
+  <div class="grid">
+   <div class="field"><label for="tilePreset">Format du carreau</label><select id="tilePreset"><option value="30x30">30 × 30 cm</option><option value="45x45">45 × 45 cm</option><option value="60x60" selected>60 × 60 cm</option><option value="80x80">80 × 80 cm</option><option value="120x60">120 × 60 cm</option><option value="custom">Format personnalisé</option></select></div>
+   <div class="field"><label for="waste">Marge de perte</label><select id="waste"><option value="5">5 % — pose simple</option><option value="10" selected>10 % — conseillé</option><option value="15">15 % — pose complexe</option></select></div>
+   <div class="field"><label for="tileW">Largeur carreau (cm)</label><input id="tileW" type="number" min="1" value="60"></div>
+   <div class="field"><label for="tileH">Longueur carreau (cm)</label><input id="tileH" type="number" min="1" value="60"></div>
+   <div class="field"><label for="joint">Largeur du joint (mm)</label><input id="joint" type="number" min="1" value="3"></div>
+   <div class="field"><label for="thickness">Épaisseur carreau (mm)</label><input id="thickness" type="number" min="1" value="9"></div>
+  </div>
+  <div class="field"><label for="coverage">Consommation de colle (kg/m²)</label><input id="coverage" type="number" min="0.1" step="0.1" value="5"><small class="hint">Valeur indicative : vérifie toujours la fiche technique de la colle et le support.</small></div>
+ </div>
+ <div class="card">
+  <h3>3. Budget (facultatif)</h3>
+  <div class="grid">
+   <div class="field"><label for="price">Prix du carrelage (€/m²)</label><input id="price" type="number" min="0" step="0.01" placeholder="Ex. 24.90"></div>
+   <div class="field"><label for="boxArea">Surface par boîte (m²)</label><input id="boxArea" type="number" min="0" step="0.01" placeholder="Ex. 1.44"></div>
+   <div class="field"><label for="adhPrice">Prix colle (€/sac)</label><input id="adhPrice" type="number" min="0" step="0.01" placeholder="Ex. 22"></div>
+   <div class="field"><label for="adhBag">Poids du sac (kg)</label><input id="adhBag" type="number" min="1" value="25"></div>
+   <div class="field"><label for="groutPrice">Prix joint (€/sac)</label><input id="groutPrice" type="number" min="0" step="0.01" placeholder="Ex. 18"></div>
+   <div class="field"><label for="groutBag">Poids du sac de joint (kg)</label><input id="groutBag" type="number" min="1" value="5"></div>
+  </div>
+ </div>
+ <div class="actions"><button class="primary" id="calculate">Calculer mon chantier</button><button class="secondary" id="resetCalc">Réinitialiser</button></div>
+ <div id="calcResults" class="card hidden" aria-live="polite">
+  <h3>Résultat estimatif</h3><div class="results" id="metrics"></div>
+  <div class="total"><span>Budget matériaux estimé (si prix renseignés)</span><br><b id="budget">—</b></div>
+  <p class="note" id="calcNote"></p>
+  <div class="actions"><button class="primary" id="saveAsProject">Enregistrer dans Mon chantier</button></div>
+ </div>
+</section>
+<section id="projects" class="panel">
+ <h2>Mon chantier</h2>
+ <p class="intro">Crée un dossier par pièce ou par projet, puis retrouve tes informations ici.</p>
+ <div class="card" id="projectFormCard">
+  <h3 id="formTitle">Créer un chantier</h3>
+  <input type="hidden" id="projectId">
+  <div class="field"><label for="projectName">Nom du chantier</label><input id="projectName" maxlength="70" placeholder="Ex. Salle de bain"></div>
+  <div class="grid">
+   <div class="field"><label for="projectRoom">Type de pièce</label><select id="projectRoom"><option>Salon</option><option>Cuisine</option><option>Salle de bain</option><option>Chambre</option><option>Entrée / couloir</option><option>Terrasse</option><option>Autre</option></select></div>
+   <div class="field"><label for="projectStatus">Avancement</label><select id="projectStatus"><option>À préparer</option><option>En cours</option><option>Terminé</option></select></div>
+  </div>
+  <div class="grid">
+   <div class="field"><label for="projectLength">Longueur (m)</label><input id="projectLength" type="number" min="0" step="0.01" placeholder="Ex. 4"></div>
+   <div class="field"><label for="projectWidth">Largeur (m)</label><input id="projectWidth" type="number" min="0" step="0.01" placeholder="Ex. 3"></div>
+   <div class="field"><label for="projectBudget">Budget prévu (€)</label><input id="projectBudget" type="number" min="0" step="0.01" placeholder="Ex. 600"></div>
+  </div>
+  <div class="field"><label for="projectTile">Carrelage choisi</label><input id="projectTile" maxlength="100" placeholder="Ex. Grès cérame beige 60 × 60"></div>
+  <div class="field"><label for="projectNotes">Notes et tâches à faire</label><textarea id="projectNotes" rows="3" maxlength="1500" placeholder="Préparer le support, vérifier les niveaux, commander la colle..."></textarea></div>
+  <div class="field"><label for="projectPhotos">Photos du chantier (facultatif)</label><input id="projectPhotos" type="file" accept="image/*" multiple><small class="hint">Les photos restent sur cet appareil. Évite les photos trop lourdes ; quelques photos suffisent.</small><div class="photo-preview" id="photoPreview"></div></div>
+  <div class="actions"><button class="primary" id="saveProject">Enregistrer le chantier</button><button class="secondary" id="cancelEdit">Annuler</button></div>
+  <p class="note">Les projets sont enregistrés localement dans le navigateur de cet appareil. Ils ne sont pas encore synchronisés en ligne.</p>
+ </div>
+ <div class="project-head"><h3>Mes projets</h3><span class="pill" id="projectCount">0 chantier</span></div>
+ <div id="projectList"><div class="empty">Tu n'as pas encore de chantier.<br>Crée ton premier projet juste au-dessus.</div></div>
+</section>
+</main>
+<footer>CARRELO — Version de travail V1.5 · Les quantités sont des estimations à vérifier sur chantier.</footer>
 <script>
-(() => {
-  const $ = id => document.getElementById(id);
-  let waste = 10;
-  const presets = {"30x30":[30,30],"45x45":[45,45],"60x60":[60,60],"80x80":[80,80],"120x120":[120,120]};
-  const fmt = (n, digits=2) => Number.isFinite(n) ? n.toLocaleString('fr-FR',{minimumFractionDigits:digits,maximumFractionDigits:digits}) : '—';
-  function calculate(){
-    const l = Number($('length').value), w = Number($('width').value);
-    const tl = Number($('tileL').value), tw = Number($('tileW').value);
-    const valid = l>0 && w>0 && tl>0 && tw>0 && [l,w,tl,tw].every(Number.isFinite);
-    if(!valid){$('tiles').innerHTML='— <small>carreaux</small>';$('area').textContent='—';$('areaWaste').textContent='—';$('boxes').textContent='—';$('budget').textContent='—';return;}
-    const area=l*w, tileArea=(tl/100)*(tw/100), requiredArea=area*(1+waste/100);
-    const count=Math.ceil(requiredArea/tileArea);
-    const perBox=Math.floor(Number($('boxTiles').value));
-    const boxes=perBox>0?Math.ceil(count/perBox):null;
-    const price=Number($('price').value);
-    $('tiles').innerHTML=count.toLocaleString('fr-FR')+' <small>carreaux</small>';
-    $('area').textContent=fmt(area)+' m²';$('areaWaste').textContent=fmt(requiredArea)+' m²';
-    $('boxes').textContent=boxes===null?'—':boxes.toLocaleString('fr-FR');
-    $('format').textContent=fmt(tl,1)+' × '+fmt(tw,1);
-    $('budget').textContent=$('price').value.trim()!=='' && price>=0?new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(requiredArea*price):'—';
-  }
-  ['length','width','tileL','tileW','boxTiles','price'].forEach(id=>$(id).addEventListener('input',calculate));
-  $('preset').addEventListener('change',e=>{const v=e.target.value;if(presets[v]){$('tileL').value=presets[v][0];$('tileW').value=presets[v][1];}calculate();});
-  document.querySelectorAll('#waste button').forEach(btn=>btn.addEventListener('click',()=>{waste=Number(btn.dataset.value);document.querySelectorAll('#waste button').forEach(b=>b.classList.toggle('active',b===btn));calculate();}));
-  $('print').addEventListener('click',()=>window.print());
-  $('reset').addEventListener('click',()=>{$('length').value=5;$('width').value=4;$('preset').value='60x60';$('tileL').value=60;$('tileW').value=60;$('boxTiles').value='';$('price').value='';waste=10;document.querySelectorAll('#waste button').forEach(b=>b.classList.toggle('active',b.dataset.value==='10'));calculate();});
-  calculate();
-})();
+const $=id=>document.getElementById(id);
+let lastCalc=null, photosForEdit=[];
+const STORAGE_KEY='carrelo_projects_v15';
+function num(id){return Math.max(0,Number($(id).value)||0)}
+function fmt(n,d=1){return n.toLocaleString('fr-FR',{maximumFractionDigits:d,minimumFractionDigits:0})}
+function readCalc(){
+ const area=Math.max(0,num('length')*num('width')-num('extraArea'));
+ const tileW=num('tileW'), tileH=num('tileH'), waste=num('waste');
+ if(area<=0||tileW<=0||tileH<=0) return null;
+ const tileArea=tileW*tileH/10000, tileCount=Math.ceil(area*(1+waste/100)/tileArea);
+ const adhesiveKg=area*num('coverage'), bagWeight=Math.max(1,num('adhBag')), adhesiveBags=Math.ceil(adhesiveKg/bagWeight);
+ // Approximation EN 13888-style consumption formula; product datasheet takes precedence.
+ const jointMm=Math.max(1,num('joint')), thickMm=Math.max(1,num('thickness'));
+ const groutKgM2=((tileW+tileH)/(tileW*tileH))*jointMm*thickMm*1.6;
+ const groutKg=area*groutKgM2, groutBags=Math.ceil(groutKg/Math.max(1,num('groutBag')));
+ const boxArea=num('boxArea'), boxes=boxArea?Math.ceil(area*(1+waste/100)/boxArea):null;
+ let budget=0, hasPrice=false;
+ if($('price').value!=='' ){budget+=area*(1+waste/100)*num('price');hasPrice=true}
+ if($('adhPrice').value!=='' ){budget+=adhesiveBags*num('adhPrice');hasPrice=true}
+ if($('groutPrice').value!=='' ){budget+=groutBags*num('groutPrice');hasPrice=true}
+ return {area,tileCount,waste,adhesiveKg,adhesiveBags,groutKg,groutBags,boxes,budget,hasPrice,tileW,tileH,jointMm,thickMm};
+}
+function calculate(){
+ const r=readCalc(); if(!r){alert('Renseigne une longueur, une largeur et un format de carreau valides.');return}
+ lastCalc=r;$('calcResults').classList.remove('hidden');
+ const items=[
+ ['Surface nette',fmt(r.area,2)+' m²'],['Carreaux à prévoir',fmt(r.tileCount,0)+' unités'],
+ ['Colle estimée',fmt(r.adhesiveKg,1)+' kg'],['Sacs de colle',fmt(r.adhesiveBags,0)+' sacs'],
+ ['Joint estimé',fmt(r.groutKg,2)+' kg'],['Sacs de joint',fmt(r.groutBags,0)+' sacs']
+ ];
+ if(r.boxes!==null)items.push(['Boîtes de carrelage',fmt(r.boxes,0)+' boîtes']);
+ $('metrics').innerHTML=items.map(x=>`<div class="metric"><b>${x[1]}</b><span>${x[0]}</span></div>`).join('');
+ $('budget').textContent=r.hasPrice?fmt(r.budget,2)+' €':'Ajoute les prix pour obtenir une estimation';
+ $('calcNote').textContent=`Calcul basé sur ${r.waste}% de marge. Colle : consommation saisie de ${fmt(num('coverage'),1)} kg/m². Joint : estimation indicative selon dimensions et joint de ${r.jointMm} mm. Prévois une vérification avec les fiches techniques et les conditions réelles du support.`;
+}
+function getProjects(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]')}catch(e){return []}}
+function putProjects(list){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(list));return true}catch(e){alert('Le stockage du navigateur est plein. Réduis le nombre ou la taille des photos puis réessaie.');return false}}
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderProjects(){
+ const list=getProjects();$('projectCount').textContent=list.length+' chantier'+(list.length>1?'s':'');
+ if(!list.length){$('projectList').innerHTML='<div class="empty">Tu n\\'as pas encore de chantier.<br>Crée ton premier projet juste au-dessus.</div>';return}
+ $('projectList').innerHTML=list.map(p=>`<article class="project"><div class="project-head"><div><h3>${safe(p.name)}</h3><p>${safe(p.room)} · ${safe(p.length||'—')} m × ${safe(p.width||'—')} m</p></div><span class="pill">${safe(p.status)}</span></div><p style="margin-top:8px">${safe(p.tile||'Carrelage non renseigné')} · Budget : ${p.budget?fmt(Number(p.budget),2)+' €':'non renseigné'}</p>${p.notes?`<p style="margin-top:7px">${safe(p.notes)}</p>`:''}${p.photos?.length?`<div class="photo-preview">${p.photos.map(src=>`<img src="${src}" alt="Photo du chantier">`).join('')}</div>`:''}<div class="actions"><button class="secondary" onclick="editProject('${p.id}')">Modifier</button><button class="danger" onclick="deleteProject('${p.id}')">Supprimer</button></div></article>`).join('');
+}
+async function loadPhotos(files){
+ const arr=[];for(const f of [...files].slice(0,4)){if(!f.type.startsWith('image/'))continue;if(f.size>2*1024*1024){alert('Une photo dépasse 2 Mo et a été ignorée.');continue}
+  const data=await new Promise(resolve=>{const rd=new FileReader();rd.onload=()=>resolve(rd.result);rd.onerror=()=>resolve(null);rd.readAsDataURL(f)});if(data)arr.push(data)
+ }return arr;
+}
+$('projectPhotos').addEventListener('change',async e=>{photosForEdit=await loadPhotos(e.target.files);$('photoPreview').innerHTML=photosForEdit.map(s=>`<img src="${s}" alt="Aperçu">`).join('')});
+function clearForm(){['projectId','projectName','projectLength','projectWidth','projectBudget','projectTile','projectNotes'].forEach(id=>$(id).value='');$('projectRoom').value='Salon';$('projectStatus').value='À préparer';$('projectPhotos').value='';photosForEdit=[];$('photoPreview').innerHTML='';$('formTitle').textContent='Créer un chantier';$('saveProject').textContent='Enregistrer le chantier'}
+$('cancelEdit').onclick=clearForm;
+$('saveProject').onclick=async()=>{
+ const name=$('projectName').value.trim();if(!name){alert('Donne un nom à ton chantier.');return}
+ const list=getProjects(),id=$('projectId').value||('p'+Date.now());
+ const old=list.find(p=>p.id===id);
+ const p={id,name,room:$('projectRoom').value,status:$('projectStatus').value,length:$('projectLength').value,width:$('projectWidth').value,budget:$('projectBudget').value,tile:$('projectTile').value.trim(),notes:$('projectNotes').value.trim(),photos:photosForEdit.length?photosForEdit:(old?.photos||[]),updatedAt:new Date().toISOString()};
+ const idx=list.findIndex(x=>x.id===id);if(idx>=0)list[idx]=p;else list.unshift(p);
+ if(putProjects(list)){clearForm();renderProjects();alert('Chantier enregistré sur cet appareil.')}
+};
+window.editProject=id=>{const p=getProjects().find(x=>x.id===id);if(!p)return;$('projectId').value=p.id;$('projectName').value=p.name;$('projectRoom').value=p.room;$('projectStatus').value=p.status;$('projectLength').value=p.length;$('projectWidth').value=p.width;$('projectBudget').value=p.budget;$('projectTile').value=p.tile;$('projectNotes').value=p.notes;photosForEdit=p.photos||[];$('photoPreview').innerHTML=photosForEdit.map(s=>`<img src="${s}" alt="Photo du chantier">`).join('');$('formTitle').textContent='Modifier le chantier';$('saveProject').textContent='Enregistrer les modifications';$('projectFormCard').scrollIntoView({behavior:'smooth',block:'start'})};
+window.deleteProject=id=>{if(!confirm('Supprimer ce chantier ? Cette action est définitive sur cet appareil.'))return;putProjects(getProjects().filter(p=>p.id!==id));renderProjects()};
+$('saveAsProject').onclick=()=>{const r=lastCalc||readCalc();if(!r)return;$('projectLength').value=$('length').value;$('projectWidth').value=$('width').value;$('projectName').value='Mon chantier — '+new Date().toLocaleDateString('fr-FR');$('projectBudget').value=r.hasPrice?r.budget.toFixed(2):'';$('projectTile').value=`Carrelage ${r.tileW} × ${r.tileH} cm`;$('projectRoom').value='Autre';document.querySelector('[data-tab="projects"]').click();$('projectName').focus()};
+$('calculate').onclick=calculate;
+$('resetCalc').onclick=()=>{['length','width','extraArea','price','boxArea','adhPrice','groutPrice'].forEach(id=>$(id).value='');$('tilePreset').value='60x60';$('tileW').value=60;$('tileH').value=60;$('waste').value=10;$('joint').value=3;$('thickness').value=9;$('coverage').value=5;$('adhBag').value=25;$('groutBag').value=5;$('calcResults').classList.add('hidden');lastCalc=null};
+$('tilePreset').onchange=()=>{const v=$('tilePreset').value;if(v!=='custom'){const [w,h]=v.split('x');$('tileW').value=w;$('tileH').value=h}};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));if(b.dataset.tab==='projects')renderProjects()});
+renderProjects();calculate();
 </script>
-</body>
-</html>
+</body></html>
