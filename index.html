@@ -91,7 +91,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 20px 25px
  </div>
 
  <div class="card">
-  <h3>4. Finitions et plinthes</h3>
+  <h3 style="color:var(--green);font-size:20px">4. Finitions et plinthes</h3>
   <p class="intro">Estime les profils, les joints de dilatation et les plinthes nécessaires.</p>
   <div class="grid">
    <div class="field"><label for="doorWidth">Largeur totale des portes à déduire (m)</label><input id="doorWidth" type="number" min="0" step="0.01" value="0"></div>
@@ -145,7 +145,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 20px 25px
  <div id="projectList"><div class="empty">Tu n'as pas encore de chantier.<br>Crée ton premier projet juste au-dessus.</div></div>
 </section>
 </main>
-<footer>CARRELO — Version de travail V2.1 · Les quantités sont des estimations à vérifier sur chantier.</footer>
+<footer>CARRELO — Version de travail V2.1.1 · Les quantités sont des estimations à vérifier sur chantier.</footer>
 <script>
 const $=id=>document.getElementById(id);
 let lastCalc=null, photosForEdit=[];
@@ -175,12 +175,16 @@ function readCalc(){
  const profilePieces=num('profileLength')>0?Math.ceil(num('profileMl')/num('profileLength')):0;
  const movementPieces=num('movementLength')>0?Math.ceil(num('movementMl')/num('movementLength')):0;
  let budget=0, hasPrice=false;
- if($('price').value!=='' ){budget+=area*(1+waste/100)*num('price');hasPrice=true}
- if($('skirtingType').value==='cut' && $('skirtingCutPrice').value==='') budget+=skirtingExtraArea*(1+waste/100)*num('price');
- if($('adhPrice').value!=='' ){budget+=adhesiveBags*num('adhPrice');hasPrice=true}
- if($('groutPrice').value!=='' ){budget+=groutBags*num('groutPrice');hasPrice=true}
+ const tilePriceEntered=$('price').value!=='';
+ const cutPriceEntered=$('skirtingCutPrice').value!=='';
+ if(tilePriceEntered){budget+=area*(1+waste/100)*num('price');hasPrice=true}
+ if($('skirtingType').value==='cut'){
+  if(cutPriceEntered){budget+=skirtingExtraArea*(1+waste/100)*num('skirtingCutPrice');hasPrice=true}
+  else if(tilePriceEntered){budget+=skirtingExtraArea*(1+waste/100)*num('price')}
+ }
+ if($('adhPrice').value!==''){budget+=adhesiveBags*num('adhPrice');hasPrice=true}
+ if($('groutPrice').value!==''){budget+=groutBags*num('groutPrice');hasPrice=true}
  if($('skirtingType').value==='made' && $('skirtingPrice').value!==''){budget+=skirtingPieces*num('skirtingPrice');hasPrice=true}
- if($('skirtingType').value==='cut' && $('skirtingCutPrice').value!==''){budget+=skirtingExtraArea*(1+waste/100)*num('skirtingCutPrice');hasPrice=true}
  if($('profilePrice').value!==''){budget+=profilePieces*num('profilePrice');hasPrice=true}
  if($('movementPrice').value!==''){budget+=movementPieces*num('movementPrice');hasPrice=true}
  return {area,tileCount,floorTileCount,skirtingTileCount,skirtingMl,skirtingPieces,skirtingExtraArea,skirtingType:$('skirtingType').value,waste,adhesiveKg,adhesiveBags,groutKg,groutBags,boxes,budget,hasPrice,tileW,tileH,jointMm,thickMm,profilePieces,profileMl:num('profileMl'),movementPieces,movementMl:num('movementMl')};
