@@ -52,6 +52,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 20px 25px
 <nav>
  <button class="active" data-tab="calc">Calculateur</button>
  <button data-tab="projects">Mon chantier</button>
+ <button data-tab="layout">Calepinage</button>
 </nav>
 <main>
 <section id="calc" class="panel active">
@@ -117,6 +118,34 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 20px 25px
   <div class="actions"><button class="primary" id="saveAsProject">Enregistrer dans Mon chantier</button></div>
  </div>
 </section>
+<section id="layout" class="panel">
+ <h2>Calepinage visuel</h2>
+ <p class="intro">Visualise une première implantation des carreaux dans une pièce rectangulaire et repère les coupes en périphérie.</p>
+ <div class="card">
+  <h3>1. Dimensions et format</h3>
+  <div class="grid">
+   <div class="field"><label for="layLength">Longueur de la pièce (m)</label><input id="layLength" type="number" min="0.1" step="0.01" value="4"></div>
+   <div class="field"><label for="layWidth">Largeur de la pièce (m)</label><input id="layWidth" type="number" min="0.1" step="0.01" value="3"></div>
+   <div class="field"><label for="layTileW">Largeur du carreau (cm)</label><input id="layTileW" type="number" min="1" value="60"></div>
+   <div class="field"><label for="layTileH">Longueur du carreau (cm)</label><input id="layTileH" type="number" min="1" value="60"></div>
+   <div class="field"><label for="layJoint">Largeur du joint (mm)</label><input id="layJoint" type="number" min="0" step="0.5" value="3"></div>
+   <div class="field"><label for="layPattern">Disposition</label><select id="layPattern"><option value="straight">Droite</option><option value="half">Décalée à 1/2</option></select></div>
+   <div class="field"><label for="layDirection">Orientation</label><select id="layDirection"><option value="normal">Format indiqué</option><option value="rotate">Tourné à 90°</option></select></div>
+  </div>
+  <div class="actions"><button class="primary" id="drawLayout">Générer le calepinage</button><button class="secondary" id="useCalcDims">Reprendre les dimensions du calculateur</button></div>
+ </div>
+ <div class="card hidden" id="layoutResults">
+  <h3>2. Vue de dessus</h3>
+  <p class="note">Schéma indicatif : le contour représente la pièce et chaque rectangle représente un carreau, y compris les morceaux coupés en rive.</p>
+  <div id="layoutDrawing" style="width:100%;overflow:auto;background:#f4f6f2;border-radius:12px;padding:8px"></div>
+  <div class="results" id="layoutMetrics"></div>
+  <p class="note" id="layoutAdvice"></p>
+ </div>
+ <div class="card">
+  <h3>À savoir</h3>
+  <p class="note">Cette première version travaille sur une pièce rectangulaire sans renfoncement, obstacle, seuil ni porte dessinée. Elle ne remplace pas un calepinage de chantier : vérifie les axes, les coupes minimales, les seuils, les murs hors d'équerre et les règles de pose avant de couper.</p>
+ </div>
+</section>
 <section id="projects" class="panel">
  <h2>Mon chantier</h2>
  <p class="intro">Crée un dossier par pièce ou par projet, puis retrouve tes informations ici.</p>
@@ -145,7 +174,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 20px 25px
  <div id="projectList"><div class="empty">Tu n'as pas encore de chantier.<br>Crée ton premier projet juste au-dessus.</div></div>
 </section>
 </main>
-<footer>CARRELO — Version de travail V2.1.1 · Les quantités sont des estimations à vérifier sur chantier.</footer>
+<footer>CARRELO — Version de travail V3 — Calepinage visuel · Les quantités sont des estimations à vérifier sur chantier.</footer>
 <script>
 const $=id=>document.getElementById(id);
 let lastCalc=null, photosForEdit=[];
@@ -232,6 +261,38 @@ window.deleteProject=id=>{if(!confirm('Supprimer ce chantier ? Cette action est 
 $('saveAsProject').onclick=()=>{const r=lastCalc||readCalc();if(!r)return;$('projectLength').value=$('length').value;$('projectWidth').value=$('width').value;$('projectName').value='Mon chantier — '+new Date().toLocaleDateString('fr-FR');$('projectBudget').value=r.hasPrice?r.budget.toFixed(2):'';$('projectTile').value=`Carrelage ${r.tileW} × ${r.tileH} cm`;$('projectRoom').value='Autre';document.querySelector('[data-tab="projects"]').click();$('projectName').focus()};
 $('projectList').addEventListener('change',e=>{const box=e.target;if(!box.matches('input[type=checkbox][data-project]'))return;const list=getProjects(),p=list.find(x=>x.id===box.dataset.project),i=Number(box.dataset.task);if(!p||!p.tasks[i])return;p.tasks[i].done=box.checked;if(putProjects(list))renderProjects()});
 $('calculate').onclick=calculate;
+
+function drawLayout(){
+ const L=Number($('layLength').value),W=Number($('layWidth').value),j=Number($('layJoint').value)/1000;
+ let tw=Number($('layTileW').value)/100,th=Number($('layTileH').value)/100;
+ if($('layDirection').value==='rotate'){const t=tw;tw=th;th=t}
+ if(!(L>0&&W>0&&tw>0&&th>0&&j>=0)){alert('Vérifie les dimensions de la pièce, des carreaux et du joint.');return}
+ const pitchX=tw+j,pitchY=th+j,stagger=$('layPattern').value==='half';
+ const scale=Math.min(560/L,360/W),svgW=L*scale,svgH=W*scale;
+ let rects='',total=0,full=0,cut=0;
+ const rows=Math.ceil(W/pitchY)+2,cols=Math.ceil(L/pitchX)+3;
+ for(let r=-1;r<rows;r++){
+  const offset=stagger&&(r%2!==0)?pitchX/2:0;
+  for(let c=-1;c<cols;c++){
+   const x=c*pitchX-offset,y=r*pitchY;
+   const x0=Math.max(0,x),y0=Math.max(0,y),x1=Math.min(L,x+tw),y1=Math.min(W,y+th);
+   if(x1<=x0||y1<=y0)continue;
+   const isFull=(x>=-0.00001&&y>=-0.00001&&x+tw<=L+0.00001&&y+th<=W+0.00001);
+   total++;if(isFull)full++;else cut++;
+   rects+=`<rect x="${(x0*scale).toFixed(2)}" y="${(y0*scale).toFixed(2)}" width="${((x1-x0)*scale).toFixed(2)}" height="${((y1-y0)*scale).toFixed(2)}" fill="${isFull?'#dce9df':'#f3d9a8'}" stroke="#456456" stroke-width="1.3"/>`;
+  }
+ }
+ const svg=`<svg viewBox="0 0 ${svgW.toFixed(1)} ${svgH.toFixed(1)}" width="100%" style="max-width:620px;display:block;margin:auto" xmlns="http://www.w3.org/2000/svg"><rect width="${svgW}" height="${svgH}" fill="white" stroke="#123d32" stroke-width="3"/>${rects}</svg>`;
+ $('layoutDrawing').innerHTML=svg;
+ const area=L*W,tileArea=tw*th, theoretical=Math.ceil(area/tileArea),cutArea=Math.max(0,total*tileArea-area),lossPct=Math.max(0,(total*tileArea-area)/area*100);
+ const metrics=[['Surface de la pièce',fmt(area,2)+' m²'],['Carreaux entiers visibles',full],['Carreaux avec coupe',cut],['Emplacements de carreaux',total],['Équivalent théorique',theoretical+' carreaux']];
+ $('layoutMetrics').innerHTML=metrics.map(x=>`<div class="metric"><b>${x[1]}</b><span>${x[0]}</span></div>`).join('');
+ $('layoutAdvice').textContent=`Disposition ${stagger?'décalée à 1/2':'droite'} · joint ${fmt(j*1000,1)} mm · orientation ${$('layDirection').value==='rotate'?'tournée':'indiquée'}. Le schéma compte ${cut} carreau(x) touché(s) par une coupe. Prévois une marge adaptée aux découpes et vérifie le calepinage sur place : les chutes ne sont pas automatiquement réutilisables.`;
+ $('layoutResults').classList.remove('hidden');
+}
+$('drawLayout').onclick=drawLayout;
+$('useCalcDims').onclick=()=>{$('layLength').value=$('length').value;$('layWidth').value=$('width').value;$('layTileW').value=$('tileW').value;$('layTileH').value=$('tileH').value;$('layJoint').value=$('joint').value;drawLayout()};
+
 $('resetCalc').onclick=()=>{['length','width','extraArea','price','boxArea','adhPrice','groutPrice','skirtingPrice','skirtingCutPrice','profilePrice','movementPrice'].forEach(id=>$(id).value='');$('tilePreset').value='60x60';$('tileW').value=60;$('tileH').value=60;$('waste').value=10;$('joint').value=3;$('thickness').value=9;$('coverage').value=5;$('adhBag').value=25;$('groutBag').value=5;$('doorWidth').value=0;$('skirtingHeight').value=8;$('skirtingType').value='cut';$('skirtingLength').value=60;$('profileMl').value=0;$('profileLength').value=2.5;$('movementMl').value=0;$('movementLength').value=2.5;$('calcResults').classList.add('hidden');lastCalc=null};
 $('tilePreset').onchange=()=>{const v=$('tilePreset').value;if(v!=='custom'){const [w,h]=v.split('x');$('tileW').value=w;$('tileH').value=h}};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));if(b.dataset.tab==='projects')renderProjects()});
