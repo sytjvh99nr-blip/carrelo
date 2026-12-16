@@ -285,27 +285,111 @@ function updateLayoutMode(){
 $('layMode').onchange=updateLayoutMode;
 $('layStart').onchange=()=> $('layCustomOffsets').classList.toggle('hidden',$('layStart').value!=='custom');
 updateLayoutMode();
-function packCutPieces(pieces,tileW,tileH,kerf){
- // Heuristique MaxRects : estimation de débit 2D, rotation autorisée.
- const bins=[];
- const sorted=[...pieces].sort((a,b)=>Math.max(b.w,b.h)-Math.max(a.w,a.h)||b.w*b.h-a.w*a.h);
- for(const piece of sorted){
-  const pw=piece.w+kerf,ph=piece.h+kerf;let best=null;
-  for(let bi=0;bi<bins.length;bi++)for(const free of bins[bi].free){
-   for(const rot of [false,true]){const w=rot?ph:pw,h=rot?pw:ph;if(w<=free.w+1e-8&&h<=free.h+1e-8){const short=Math.min(free.w-w,free.h-h),long=Math.max(free.w-w,free.h-h),score=[short,long];if(!best||score[0]<best.score[0]||(score[0]===best.score[0]&&score[1]<best.score[1]))best={bi,free,w,h,score};}}
+
+function packCutPieces(pieces, tileW, tileH, kerf) {
+  // Optimisation indicative : placement rectangulaire,
+  // rotation autorisée et trait de coupe entre les morceaux.
+  const bins = [];
+
+  const sorted = [...pieces].sort(
+    (a, b) => b.w * b.h - a.w * a.h
+  );
+
+  for (const piece of sorted) {
+    let best = null;
+
+    function findPlacement() {
+      for (let bi = 0; bi < bins.length; bi++) {
+        for (let fi = 0; fi < bins[bi].free.length; fi++) {
+          const free = bins[bi].free[fi];
+
+          for (const rotated of [false, true]) {
+            const w = rotated ? piece.h : piece.w;
+            const h = rotated ? piece.w : piece.h;
+
+            if (w > free.w + 1e-8 || h > free.h + 1e-8) continue;
+
+            const usedW = w + (free.w - w > kerf ? kerf : 0);
+            const usedH = h + (free.h - h > kerf ? kerf : 0);
+
+            const score = [
+              Math.min(free.w - usedW, free.h - usedH),
+              Math.max(free.w - usedW, free.h - usedH)
+            ];
+
+            if (
+              !best ||
+              score[0] < best.score[0] ||
+              (score[0] === best.score[0] && score[1] < best.score[1])
+            ) {
+              best = { bi, fi, usedW, usedH, score };
+            }
+          }
+        }
+      }
+    }
+
+    findPlacement();
+
+    if (!best) {
+      let fits = [false, true].some(rotated => {
+        const w = rotated ? piece.h : piece.w;
+        const h = rotated ? piece.w : piece.h;
+        return w <= tileW + 1e-8 && h <= tileH + 1e-8;
+      });
+
+      if (!fits) return { bins: Infinity, placed: pieces.length };
+
+      bins.push({
+        free: [{ x: 0, y: 0, w: tileW, h: tileH }]
+      });
+
+      best = null;
+      findPlacement();
+
+      if (!best) return { bins: Infinity, placed: pieces.length };
+    }
+
+    const bin = bins[best.bi];
+    const free = bin.free[best.fi];
+
+    const rightW = free.w - best.usedW;
+    const bottomH = free.h - best.usedH;
+
+    const next = bin.free.filter((_, i) => i !== best.fi);
+
+    if (rightW > 1e-8) {
+      next.push({
+        x: free.x + best.usedW,
+        y: free.y,
+        w: rightW,
+        h: best.usedH
+      });
+    }
+
+    if (bottomH > 1e-8) {
+      next.push({
+        x: free.x,
+        y: free.y + best.usedH,
+        w: free.w,
+        h: bottomH
+      });
+    }
+
+    bin.free = next.filter((r, i, arr) =>
+      !arr.some((q, k) =>
+        k !== i &&
+        q.x <= r.x + 1e-8 &&
+        q.y <= r.y + 1e-8 &&
+        q.x + q.w >= r.x + r.w - 1e-8 &&
+        q.y + q.h >= r.y + r.h - 1e-8
+      )
+    );
   }
-  if(!best){if((pw>tileW||ph>tileH)&&(ph>tileW||pw>tileH))return {bins:Infinity,placed:pieces.length};bins.push({free:[{x:0,y:0,w:tileW,h:tileH}],used:[]});
-   const b=bins[bins.length-1];let placed=false;for(const rot of [false,true]){const w=rot?ph:pw,h=rot?pw:ph;if(w<=tileW&&h<=tileH){best={bi:bins.length-1,free:b.free[0],w,h,score:[tileW-w,tileH-h]};placed=true;break;}}if(!placed)return {bins:Infinity,placed:pieces.length};
-  }
-  const bin=bins[best.bi],f=best.free,x=f.x,y=f.y;bin.used.push({x,y,w:best.w,h:best.h});
-  const next=[];for(const r of bin.free){if(x>=r.x+r.w||x+best.w<=r.x||y>=r.y+r.h||y+best.h<=r.y){next.push(r);continue;}
-   if(x>r.x)next.push({x:r.x,y:r.y,w:x-r.x,h:r.h});if(x+best.w<r.x+r.w)next.push({x:x+best.w,y:r.y,w:r.x+r.w-(x+best.w),h:r.h});if(y>r.y)next.push({x:r.x,y:r.y,w:r.w,h:y-r.y});if(y+best.h<r.y+r.h)next.push({x:r.x,y:y+best.h,w:r.w,h:r.y+r.h-(y+best.h)});
-  }
-  const clean=next.filter((r,i)=>!next.some((q,k)=>k!==i&&q.x<=r.x+1e-8&&q.y<=r.y+1e-8&&q.x+q.w>=r.x+r.w-1e-8&&q.y+q.h>=r.y+r.h-1e-8));bin.free=clean;
- }
- return {bins:bins.length,placed:pieces.length};
+
+  return { bins: bins.length, placed: pieces.length };
 }
-function drawLayout(){
+
  const L=Number($('layLength').value),W=Number($('layWidth').value),j=Number($('layJoint').value)/1000;
  let tw=Number($('layTileW').value)/100,th=Number($('layTileH').value)/100;
  if($('layDirection').value==='rotate'){const t=tw;tw=th;th=t}
