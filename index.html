@@ -173,6 +173,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 20px 25px
    <div class="field"><label for="aiRoom">Type de pièce</label><select id="aiRoom"><option>Salle de bain</option><option>Cuisine</option><option>Salon</option><option>Chambre</option><option>Entrée / couloir</option><option>Terrasse</option><option>Autre</option></select></div>
    <div class="field"><label for="aiWork">Travaux prévus</label><select id="aiWork"><option value="floor">Sol</option><option value="wall">Mur</option><option value="both">Sol et murs</option></select></div>
    <div class="field"><label for="aiSupport">Support actuel</label><select id="aiSupport"><option value="screed">Chape / dalle béton</option><option value="oldtile">Ancien carrelage</option><option value="plaster">Plaque de plâtre / mur enduit</option><option value="wood">Plancher bois</option><option value="unknown">Je ne sais pas</option></select></div>
+   <div class="field"><label for="aiCondition">État du support</label><select id="aiCondition"><option value="good">Semble stable et propre</option><option value="cracks">Fissures ou parties abîmées</option><option value="uneven">Défauts de planéité</option><option value="moist">Humidité ou doute sur l'humidité</option><option value="unknown">Je ne sais pas</option></select></div>
+   <div class="field"><label for="aiHeating">Chauffage au sol</label><select id="aiHeating"><option value="no">Non</option><option value="yes">Oui</option><option value="unknown">Je ne sais pas</option></select></div>
    <div class="field"><label for="aiLength">Longueur (m)</label><input id="aiLength" type="number" min="0.1" step="0.01" value="4"></div>
    <div class="field"><label for="aiWidth">Largeur (m)</label><input id="aiWidth" type="number" min="0.1" step="0.01" value="3"></div>
    <div class="field"><label for="aiTile">Format envisagé</label><select id="aiTile"><option value="30x30">30 × 30 cm</option><option value="45x45">45 × 45 cm</option><option value="60x60" selected>60 × 60 cm</option><option value="80x80">80 × 80 cm</option><option value="120x60">120 × 60 cm</option><option value="unknown">Je ne sais pas encore</option></select></div>
@@ -473,41 +475,51 @@ let assistantPlan=null;
 function generateAssistantAdvice(){
  const name=$('aiName').value.trim()||'Mon chantier';
  const room=$('aiRoom').value,work=$('aiWork').value,support=$('aiSupport').value;
+ const condition=$('aiCondition').value,heating=$('aiHeating').value;
  const L=Number($('aiLength').value),W=Number($('aiWidth').value);
  const tile=$('aiTile').value,pattern=$('aiPattern').value,notes=$('aiNotes').value.trim();
  if(!(L>0&&W>0)){alert('Renseigne une longueur et une largeur valides.');return}
  const area=L*W;
- const tileNames={'30x30':'30 × 30 cm','45x45':'45 × 45 cm','60x60':'60 × 60 cm','80x80':'80 × 80 cm','120x60':'120 × 60 cm','unknown':'à définir'};
- const patternNames={straight:'droite',half:'décalée à 1/2',diagonal:'diagonale',unknown:'à choisir après étude des coupes'};
- const workNames={floor:'sol',wall:'mur',both:'sol et murs'};
+ const tileNames={'30x30':'30 × 30 cm','45x45':'45 × 45 cm','60x60':'60 × 60 cm','80x80':'80 × 80 cm','120x60':'120 × 60 cm','unknown':'À choisir'};
+ const patternNames={straight:'Pose droite',half:'Pose décalée à 1/2',diagonal:'Pose diagonale',unknown:'À déterminer après étude des coupes'};
+ const workNames={floor:'Sol',wall:'Mur',both:'Sol et murs'};
+ const supportNames={screed:'Chape ou dalle béton',oldtile:'Ancien carrelage',plaster:'Plaque de plâtre ou mur enduit',wood:'Plancher bois',unknown:'Support non identifié'};
+ const conditionNames={good:'Semble stable et propre',cracks:'Fissures ou parties abîmées',uneven:'Défauts de planéité',moist:'Humidité ou doute sur l’humidité',unknown:'État à vérifier'};
+ const heatingNames={no:'Non',yes:'Oui',unknown:'À vérifier'};
  const supportAdvice={
-  screed:'Contrôle la cohésion, la planéité, la propreté et l’humidité résiduelle de la chape ou dalle avant de choisir le système de pose.',
-  oldtile:'Vérifie l’adhérence de chaque ancien carreau, dégraisse soigneusement et confirme que le collage sur ancien carrelage est adapté au produit choisi.',
+  screed:'Contrôle la cohésion, la planéité, la propreté et l’humidité résiduelle de la chape ou dalle. Le taux d’humidité admissible dépend du support et du système de pose.',
+  oldtile:'Vérifie l’adhérence de chaque ancien carreau, dégraisse soigneusement et confirme que le collage sur ancien carrelage est autorisé par le système choisi.',
   plaster:'Vérifie que le support mural est stable, adapté à la pièce et compatible avec le poids et le format du carrelage.',
-  wood:'Attention : un plancher bois demande une vérification spécifique de rigidité, déformation et système de désolidarisation éventuel. Ne commence pas sans validation technique.',
+  wood:'Un plancher bois demande une vérification spécifique de rigidité et de déformation, ainsi qu’un système adapté. Fais valider la composition avant travaux.',
   unknown:'Identifie précisément le support et son état avant de choisir primaire, ragréage, colle ou système d’étanchéité.'
  };
  const tasks=[
   'Identifier le support et vérifier sa stabilité, sa planéité et sa propreté.',
-  'Prendre les mesures réelles, repérer portes, seuils, angles et obstacles.',
+  'Prendre les mesures réelles et repérer portes, seuils, angles et obstacles.',
   'Choisir un carrelage adapté à l’usage de la pièce et vérifier ses caractéristiques.',
-  'Faire un calepinage et contrôler les coupes en périphérie.',
-  'Choisir colle, primaire et joint compatibles avec le support et le carrelage.',
-  'Prévoir les profils, joints de mouvement et éventuelle étanchéité selon le chantier.'
+  'Réaliser un calepinage et contrôler les coupes en périphérie.',
+  'Choisir une colle et un joint compatibles avec le support et le carrelage.',
+  'Prévoir les profils et joints de mouvement nécessaires selon la configuration.'
  ];
- if(room==='Salle de bain'&&(work!=='floor')) tasks.splice(5,0,'Étudier l’étanchéité des zones exposées à l’eau et les points singuliers avant la pose.');
- const patternAdvice=pattern==='unknown'
-  ?'Compare plusieurs départs et orientations dans le calepinage avant de décider.'
-  :`La pose ${patternNames[pattern]} est ton idée de départ : vérifie les coupes périphériques et l’aspect visuel avant de la retenir.`;
  const warnings=[];
- if(tile==='80x80'||tile==='120x60') warnings.push('Un grand format exige un support suffisamment plan et une méthode de pose adaptée ; vérifie les prescriptions du fabricant.');
- if(pattern==='half') warnings.push('Avec certains carreaux allongés, un décalage à 1/2 peut accentuer les différences de planéité ; vérifie les recommandations du fabricant.');
- if(room==='Salle de bain') warnings.push('En salle de bain, traite l’étanchéité des zones concernées et les raccords avant le carrelage.');
+ if(condition==='cracks') warnings.push('Fissures ou parties abîmées : rechercher la cause et faire évaluer le support avant de carreler. Ne pas simplement masquer une fissure active.');
+ if(condition==='uneven') warnings.push('Défauts de planéité : mesurer l’écart réel avec une règle adaptée et déterminer la préparation nécessaire avant la pose.');
+ if(condition==='moist') warnings.push('Humidité : identifier son origine et mesurer le support selon les prescriptions du système avant toute pose.');
+ if(condition==='unknown') warnings.push('L’état du support reste à vérifier sur place avant de commander les matériaux.');
+ if(heating==='yes') warnings.push('Chauffage au sol : vérifier la compatibilité de tous les composants, les prescriptions de mise en chauffe et les joints requis.');
+ if(heating==='unknown') warnings.push('Confirme la présence éventuelle d’un chauffage au sol avant de choisir les produits et la méthode de pose.');
+ if(tile==='80x80'||tile==='120x60') warnings.push('Grand format : il demande un support suffisamment plan et une méthode de pose adaptée. Vérifie les prescriptions du fabricant.');
+ if(pattern==='half') warnings.push('Pose décalée à 1/2 : sur certains carreaux allongés, ce décalage peut accentuer les différences de planéité. Vérifie les recommandations du fabricant.');
+ if(room==='Salle de bain') warnings.push('Salle de bain : étudie l’étanchéité des zones exposées à l’eau, les raccords et les points singuliers avant la pose.');
+ if(room==='Terrasse') warnings.push('Terrasse : vérifie la pente, l’évacuation de l’eau, l’exposition au gel et l’adéquation du système complet à l’extérieur.');
  if(support==='wood') warnings.push('Support bois : fais valider la composition complète du système avant travaux.');
- assistantPlan={name,room,work,support,L,W,area,tile,pattern,notes,tasks};
- const list=tasks.map((t,i)=>`<li>${t}</li>`).join('');
+ const patternAdvice=pattern==='unknown'
+  ?'Compare plusieurs départs et orientations dans le calepinage. Cherche à équilibrer les coupes visibles et à éviter les petites bandes en périphérie.'
+  :`${patternNames[pattern]} : vérifie les coupes périphériques, les seuils et l’aspect visuel avant de retenir cette disposition.`;
+ assistantPlan={name,room,work,support,condition,heating,L,W,area,tile,pattern,notes,tasks};
+ const list=tasks.map(t=>`<li>${t}</li>`).join('');
  const warningHtml=warnings.length?`<h4>Points de vigilance</h4><ul>${warnings.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
- $('assistantAdvice').innerHTML=`<div class="results"><div class="metric"><b>${fmt(area,2)} m²</b><span>Surface rectangulaire indicative</span></div><div class="metric"><b>${tileNames[tile]}</b><span>Format envisagé</span></div><div class="metric"><b>${workNames[work]}</b><span>Type de travaux</span></div><div class="metric"><b>${patternNames[pattern]}</b><span>Disposition envisagée</span></div></div><h4>Conseil sur le support</h4><p>${supportAdvice[support]}</p><h4>Ordre conseillé des étapes</h4><ol>${list}</ol><h4>Pose et calepinage</h4><p>${patternAdvice}</p>${warningHtml}${notes?`<h4>Tes précisions</h4><p>${safe(notes)}</p>`:''}`;
+ $('assistantAdvice').innerHTML=`<div class="results"><div class="metric"><b>${fmt(area,2)} m²</b><span>Surface rectangulaire indicative</span></div><div class="metric"><b>${tileNames[tile]}</b><span>Format envisagé</span></div><div class="metric"><b>${workNames[work]}</b><span>Type de travaux</span></div><div class="metric"><b>${patternNames[pattern]}</b><span>Disposition envisagée</span></div></div><h4>Récapitulatif du chantier</h4><p><b>Pièce :</b> ${safe(room)}<br><b>Support :</b> ${supportNames[support]}<br><b>État déclaré :</b> ${conditionNames[condition]}<br><b>Chauffage au sol :</b> ${heatingNames[heating]}</p><h4>Conseil sur le support</h4><p>${supportAdvice[support]}</p><h4>Ordre conseillé des étapes</h4><ol>${list}</ol><h4>Pose et calepinage</h4><p>${patternAdvice}</p>${warningHtml}${notes?`<h4>Tes précisions</h4><p>${safe(notes)}</p>`:''}`;
  $('assistantResults').classList.remove('hidden');
 }
 $('generateAdvice').onclick=generateAssistantAdvice;
@@ -516,7 +528,11 @@ $('saveAssistantProject').onclick=()=>{
  const p=assistantPlan;
  $('projectName').value=p.name;$('projectRoom').value=p.room;$('projectLength').value=p.L;$('projectWidth').value=p.W;
  $('projectTile').value=p.tile==='unknown'?'À choisir':`Carrelage ${p.tile.replace('x',' × ')} cm`;
- $('projectNotes').value=`Assistant CARRELO — ${p.work==='floor'?'Sol':p.work==='wall'?'Mur':'Sol et murs'}\nSupport : ${p.support}\nDisposition : ${p.pattern}\nSurface indicative : ${fmt(p.area,2)} m²\nÉtapes :\n- ${p.tasks.join('\n- ')}\nPrécisions : ${p.notes}`;
+ const supportLabels={screed:'Chape ou dalle béton',oldtile:'Ancien carrelage',plaster:'Plaque de plâtre ou mur enduit',wood:'Plancher bois',unknown:'À identifier'};
+ const conditionLabels={good:'Semble stable et propre',cracks:'Fissures ou parties abîmées',uneven:'Défauts de planéité',moist:'Humidité ou doute sur l’humidité',unknown:'À vérifier'};
+ const heatingLabels={no:'Non',yes:'Oui',unknown:'À vérifier'};
+ const patternLabels={straight:'Pose droite',half:'Pose décalée à 1/2',diagonal:'Pose diagonale',unknown:'À déterminer'};
+ $('projectNotes').value=`Assistant CARRELO — ${p.work==='floor'?'Sol':p.work==='wall'?'Mur':'Sol et murs'}\nSupport : ${supportLabels[p.support]}\nÉtat du support : ${conditionLabels[p.condition]}\nChauffage au sol : ${heatingLabels[p.heating]}\nDisposition : ${patternLabels[p.pattern]}\nSurface indicative : ${fmt(p.area,2)} m²\nÉtapes :\n- ${p.tasks.join('\n- ')}\nPrécisions : ${p.notes}`;
  document.querySelector('[data-tab="projects"]').click();
  $('projectName').focus();
 };
