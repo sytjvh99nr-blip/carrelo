@@ -232,6 +232,7 @@ function readCalc(){
  if($('profilePrice').value!==''){budget+=profilePieces*num('profilePrice');hasPrice=true}
  if($('movementPrice').value!==''){budget+=movementPieces*num('movementPrice');hasPrice=true}
  return {area,tileCount,floorTileCount,skirtingTileCount,skirtingMl,skirtingPieces,skirtingExtraArea,skirtingType:$('skirtingType').value,waste,adhesiveKg,adhesiveBags,groutKg,groutBags,boxes,budget,hasPrice,tileW,tileH,jointMm,thickMm,profilePieces,profileMl:num('profileMl'),movementPieces,movementMl:num('movementMl')};
+}
 function calculate(){
  const r=readCalc(); if(!r){alert('Renseigne une longueur, une largeur et un format de carreau valides.');return}
  lastCalc=r;$('calcResults').classList.remove('hidden');
