@@ -41,6 +41,19 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 20px 25px}
 .hidden{display:none!important}
 @media(min-width:650px){header{padding:28px max(24px,calc((100vw - 860px)/2))}header h1{font-size:32px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.results{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.assistant-project-notes{margin-top:14px;padding:14px;background:#f6f8f5;border:1px solid var(--line);border-radius:14px;color:var(--ink)}
+.assistant-project-notes h4{margin:0 0 12px;font-size:15px}
+.assistant-note-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.assistant-note-grid div{background:white;border-radius:10px;padding:9px;min-width:0}
+.assistant-note-grid span{display:block;color:var(--muted);font-size:12px;margin-bottom:3px}
+.assistant-note-grid b{font-size:13px;overflow-wrap:anywhere}
+.assistant-project-notes h5{margin:14px 0 6px;font-size:14px}
+.assistant-project-notes ol{margin:5px 0 0;padding-left:22px}
+.assistant-project-notes li{padding:3px 0;font-size:13px;line-height:1.45}
+.assistant-extra{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px}
+.assistant-extra p,.project-notes-text{margin:5px 0 0;white-space:normal;line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:520px){.assistant-note-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -279,11 +292,24 @@ function calculate(){
 function getProjects(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]').map(p=>({...p,tasks:Array.isArray(p.tasks)?p.tasks:DEFAULT_TASKS.map(label=>({label,done:false})),start:p.start||'',deadline:p.deadline||''}))}catch(e){return []}}
 function putProjects(list){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(list));return true}catch(e){alert('Le stockage du navigateur est plein. Réduis le nombre ou la taille des photos puis réessaie.');return false}}
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function formatProjectNotes(raw){
+ const value=String(raw??'').trim();if(!value)return '';
+ if(!value.startsWith('Assistant CARRELO —'))return `<p class="project-notes-text">${safe(value).replace(/\n/g,'<br>')}</p>`;
+ const lines=value.split('\n'),title=lines.shift(),details=[],steps=[];let inSteps=false,extra=[];
+ for(const line of lines){
+  if(line==='Étapes :'){inSteps=true;continue}
+  if(inSteps&&line.startsWith('- ')){steps.push(line.slice(2));continue}
+  if(inSteps){inSteps=false}
+  const match=line.match(/^(Support|État du support|Chauffage au sol|Disposition|Surface indicative) :\s*(.*)$/);
+  if(match)details.push([match[1],match[2]]);else if(line.startsWith('Précisions :')){const note=line.slice('Précisions :'.length).trim();if(note)extra.push(note)}else if(line.trim())extra.push(line.trim());
+ }
+ return `<section class="assistant-project-notes"><h4>${safe(title)}</h4><div class="assistant-note-grid">${details.map(([k,v])=>`<div><span>${safe(k)}</span><b>${safe(v)}</b></div>`).join('')}</div>${steps.length?`<h5>Feuille de route</h5><ol>${steps.map(x=>`<li>${safe(x)}</li>`).join('')}</ol>`:''}${extra.length?`<div class="assistant-extra"><b>Précisions</b><p>${safe(extra.join(' '))}</p></div>`:''}</section>`;
+}
 function renderProjects(){
  const list=getProjects();$('projectCount').textContent=list.length+' chantier'+(list.length>1?'s':'');
  $('dashTotal').textContent=list.length;$('dashActive').textContent=list.filter(p=>p.status==='En cours').length;$('dashDone').textContent=list.filter(p=>p.status==='Terminé').length;
  if(!list.length){$('projectList').innerHTML="<div class='empty'>Tu n'as pas encore de chantier.<br>Crée ton premier projet juste au-dessus.</div>";return}
- $('projectList').innerHTML=list.map(p=>{const tasks=p.tasks||[],done=tasks.filter(t=>t.done).length,pct=tasks.length?Math.round(done/tasks.length*100):0;return `<article class="project"><div class="project-head"><div><h3>${safe(p.name)}</h3><p>${safe(p.room)} · ${safe(p.length||'—')} m × ${safe(p.width||'—')} m</p></div><span class="pill">${safe(p.status)}</span></div><div class="project-meta"><span>Budget : ${p.budget?fmt(Number(p.budget),2)+' €':'non renseigné'}</span>${p.start?`<span>Début : ${safe(p.start)}</span>`:''}${p.deadline?`<span>Fin prévue : ${safe(p.deadline)}</span>`:''}</div><p style="margin:12px 0 3px;font-size:13px;font-weight:700">Avancement des étapes : ${pct}% (${done}/${tasks.length})</p><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div><div class="task-list">${tasks.map((t,i)=>`<label class="task-item"><input type="checkbox" data-project="${safe(p.id)}" data-task="${i}" ${t.done?'checked':''}><span>${safe(t.label)}</span></label>`).join('')}</div><p style="margin-top:8px;font-size:13px">${safe(p.tile||'Carrelage non renseigné')}</p>${p.notes?`<p style="margin-top:7px">${safe(p.notes)}</p>`:''}${p.photos?.length?`<div class="photo-preview">${p.photos.map(src=>`<img src="${src}" alt="Photo du chantier">`).join('')}</div>`:''}<div class="actions"><button class="secondary" onclick="editProject('${p.id}')">Modifier</button><button class="danger" onclick="deleteProject('${p.id}')">Supprimer</button></div></article>`}).join('');
+ $('projectList').innerHTML=list.map(p=>{const tasks=p.tasks||[],done=tasks.filter(t=>t.done).length,pct=tasks.length?Math.round(done/tasks.length*100):0;return `<article class="project"><div class="project-head"><div><h3>${safe(p.name)}</h3><p>${safe(p.room)} · ${safe(p.length||'—')} m × ${safe(p.width||'—')} m</p></div><span class="pill">${safe(p.status)}</span></div><div class="project-meta"><span>Budget : ${p.budget?fmt(Number(p.budget),2)+' €':'non renseigné'}</span>${p.start?`<span>Début : ${safe(p.start)}</span>`:''}${p.deadline?`<span>Fin prévue : ${safe(p.deadline)}</span>`:''}</div><p style="margin:12px 0 3px;font-size:13px;font-weight:700">Avancement des étapes : ${pct}% (${done}/${tasks.length})</p><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div><div class="task-list">${tasks.map((t,i)=>`<label class="task-item"><input type="checkbox" data-project="${safe(p.id)}" data-task="${i}" ${t.done?'checked':''}><span>${safe(t.label)}</span></label>`).join('')}</div><p style="margin-top:8px;font-size:13px">${safe(p.tile||'Carrelage non renseigné')}</p>${p.notes?formatProjectNotes(p.notes):''}${p.photos?.length?`<div class="photo-preview">${p.photos.map(src=>`<img src="${src}" alt="Photo du chantier">`).join('')}</div>`:''}<div class="actions"><button class="secondary" onclick="editProject('${p.id}')">Modifier</button><button class="danger" onclick="deleteProject('${p.id}')">Supprimer</button></div></article>`}).join('');
 }
 async function loadPhotos(files){
  const arr=[];for(const f of [...files].slice(0,4)){if(!f.type.startsWith('image/'))continue;if(f.size>2*1024*1024){alert('Une photo dépasse 2 Mo et a été ignorée.');continue}
