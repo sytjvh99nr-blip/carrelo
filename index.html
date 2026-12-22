@@ -53,6 +53,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 20px 25px
  <button class="active" data-tab="calc">Calculateur</button>
  <button data-tab="projects">Mon chantier</button>
  <button data-tab="layout">Calepinage</button>
+  <button data-tab="assistant">Assistant CARRELO</button>
 </nav>
 <main>
 <section id="calc" class="panel active">
@@ -161,6 +162,33 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 20px 25px
   <p class="note">Limite actuelle : pièce rectangulaire simple, sans renfoncement, obstacle, seuil ni porte dessinée. Les quantités sont une aide à la préparation ; vérifie les mesures, les supports, les coupes et les règles de pose sur chantier avant toute découpe.</p>
  </div>
 </section>
+
+<section id="assistant" class="panel">
+ <h2>Assistant CARRELO</h2>
+ <p class="intro">Décris ton chantier : CARRELO prépare une première feuille de route et des conseils à vérifier sur place.</p>
+ <div class="card">
+  <h3>1. Ton projet</h3>
+  <div class="grid">
+   <div class="field"><label for="aiName">Nom du projet</label><input id="aiName" maxlength="70" placeholder="Ex. Sol de la salle de bain"></div>
+   <div class="field"><label for="aiRoom">Type de pièce</label><select id="aiRoom"><option>Salle de bain</option><option>Cuisine</option><option>Salon</option><option>Chambre</option><option>Entrée / couloir</option><option>Terrasse</option><option>Autre</option></select></div>
+   <div class="field"><label for="aiWork">Travaux prévus</label><select id="aiWork"><option value="floor">Sol</option><option value="wall">Mur</option><option value="both">Sol et murs</option></select></div>
+   <div class="field"><label for="aiSupport">Support actuel</label><select id="aiSupport"><option value="screed">Chape / dalle béton</option><option value="oldtile">Ancien carrelage</option><option value="plaster">Plaque de plâtre / mur enduit</option><option value="wood">Plancher bois</option><option value="unknown">Je ne sais pas</option></select></div>
+   <div class="field"><label for="aiLength">Longueur (m)</label><input id="aiLength" type="number" min="0.1" step="0.01" value="4"></div>
+   <div class="field"><label for="aiWidth">Largeur (m)</label><input id="aiWidth" type="number" min="0.1" step="0.01" value="3"></div>
+   <div class="field"><label for="aiTile">Format envisagé</label><select id="aiTile"><option value="30x30">30 × 30 cm</option><option value="45x45">45 × 45 cm</option><option value="60x60" selected>60 × 60 cm</option><option value="80x80">80 × 80 cm</option><option value="120x60">120 × 60 cm</option><option value="unknown">Je ne sais pas encore</option></select></div>
+   <div class="field"><label for="aiPattern">Style de pose souhaité</label><select id="aiPattern"><option value="straight">Pose droite</option><option value="half">Décalée à 1/2</option><option value="diagonal">Pose diagonale</option><option value="unknown">À conseiller</option></select></div>
+  </div>
+  <div class="field"><label for="aiNotes">Précisions (facultatif)</label><textarea id="aiNotes" rows="3" maxlength="1000" placeholder="Ex. chauffage au sol, douche, ancien revêtement, seuils, murs pas droits..."></textarea></div>
+  <div class="actions"><button class="primary" id="generateAdvice">Préparer mon chantier</button></div>
+ </div>
+ <div class="card hidden" id="assistantResults" aria-live="polite">
+  <h3>2. Ta feuille de route</h3>
+  <div id="assistantAdvice"></div>
+  <p class="note">Ces conseils sont une première aide à la préparation, pas une validation technique. Vérifie le support, les produits, les normes applicables et les conditions réelles avec un carreleur qualifié.</p>
+  <div class="actions"><button class="primary" id="saveAssistantProject">Enregistrer dans Mon chantier</button><button class="secondary" id="sendToLayout">Ouvrir le calepinage</button></div>
+ </div>
+</section>
+
 <section id="projects" class="panel">
  <h2>Mon chantier</h2>
  <p class="intro">Crée un dossier par pièce ou par projet, puis retrouve tes informations ici.</p>
@@ -440,6 +468,67 @@ $('useCalcDims').onclick=()=>{$('layLength').value=$('length').value;$('layWidth
 $('resetCalc').onclick=()=>{['length','width','extraArea','price','boxArea','adhPrice','groutPrice','skirtingPrice','skirtingCutPrice','profilePrice','movementPrice'].forEach(id=>$(id).value='');$('tilePreset').value='60x60';$('tileW').value=60;$('tileH').value=60;$('waste').value=10;$('joint').value=3;$('thickness').value=9;$('coverage').value=5;$('adhBag').value=25;$('groutBag').value=5;$('doorWidth').value=0;$('skirtingHeight').value=8;$('skirtingType').value='cut';$('skirtingLength').value=60;$('profileMl').value=0;$('profileLength').value=2.5;$('movementMl').value=0;$('movementLength').value=2.5;$('calcResults').classList.add('hidden');lastCalc=null};
 $('tilePreset').onchange=()=>{const v=$('tilePreset').value;if(v!=='custom'){const [w,h]=v.split('x');$('tileW').value=w;$('tileH').value=h}};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));if(b.dataset.tab==='projects')renderProjects()});
+
+let assistantPlan=null;
+function generateAssistantAdvice(){
+ const name=$('aiName').value.trim()||'Mon chantier';
+ const room=$('aiRoom').value,work=$('aiWork').value,support=$('aiSupport').value;
+ const L=Number($('aiLength').value),W=Number($('aiWidth').value);
+ const tile=$('aiTile').value,pattern=$('aiPattern').value,notes=$('aiNotes').value.trim();
+ if(!(L>0&&W>0)){alert('Renseigne une longueur et une largeur valides.');return}
+ const area=L*W;
+ const tileNames={'30x30':'30 × 30 cm','45x45':'45 × 45 cm','60x60':'60 × 60 cm','80x80':'80 × 80 cm','120x60':'120 × 60 cm','unknown':'à définir'};
+ const patternNames={straight:'droite',half:'décalée à 1/2',diagonal:'diagonale',unknown:'à choisir après étude des coupes'};
+ const workNames={floor:'sol',wall:'mur',both:'sol et murs'};
+ const supportAdvice={
+  screed:'Contrôle la cohésion, la planéité, la propreté et l’humidité résiduelle de la chape ou dalle avant de choisir le système de pose.',
+  oldtile:'Vérifie l’adhérence de chaque ancien carreau, dégraisse soigneusement et confirme que le collage sur ancien carrelage est adapté au produit choisi.',
+  plaster:'Vérifie que le support mural est stable, adapté à la pièce et compatible avec le poids et le format du carrelage.',
+  wood:'Attention : un plancher bois demande une vérification spécifique de rigidité, déformation et système de désolidarisation éventuel. Ne commence pas sans validation technique.',
+  unknown:'Identifie précisément le support et son état avant de choisir primaire, ragréage, colle ou système d’étanchéité.'
+ };
+ const tasks=[
+  'Identifier le support et vérifier sa stabilité, sa planéité et sa propreté.',
+  'Prendre les mesures réelles, repérer portes, seuils, angles et obstacles.',
+  'Choisir un carrelage adapté à l’usage de la pièce et vérifier ses caractéristiques.',
+  'Faire un calepinage et contrôler les coupes en périphérie.',
+  'Choisir colle, primaire et joint compatibles avec le support et le carrelage.',
+  'Prévoir les profils, joints de mouvement et éventuelle étanchéité selon le chantier.'
+ ];
+ if(room==='Salle de bain'&&(work!=='floor')) tasks.splice(5,0,'Étudier l’étanchéité des zones exposées à l’eau et les points singuliers avant la pose.');
+ const patternAdvice=pattern==='unknown'
+  ?'Compare plusieurs départs et orientations dans le calepinage avant de décider.'
+  :`La pose ${patternNames[pattern]} est ton idée de départ : vérifie les coupes périphériques et l’aspect visuel avant de la retenir.`;
+ const warnings=[];
+ if(tile==='80x80'||tile==='120x60') warnings.push('Un grand format exige un support suffisamment plan et une méthode de pose adaptée ; vérifie les prescriptions du fabricant.');
+ if(pattern==='half') warnings.push('Avec certains carreaux allongés, un décalage à 1/2 peut accentuer les différences de planéité ; vérifie les recommandations du fabricant.');
+ if(room==='Salle de bain') warnings.push('En salle de bain, traite l’étanchéité des zones concernées et les raccords avant le carrelage.');
+ if(support==='wood') warnings.push('Support bois : fais valider la composition complète du système avant travaux.');
+ assistantPlan={name,room,work,support,L,W,area,tile,pattern,notes,tasks};
+ const list=tasks.map((t,i)=>`<li>${t}</li>`).join('');
+ const warningHtml=warnings.length?`<h4>Points de vigilance</h4><ul>${warnings.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
+ $('assistantAdvice').innerHTML=`<div class="results"><div class="metric"><b>${fmt(area,2)} m²</b><span>Surface rectangulaire indicative</span></div><div class="metric"><b>${tileNames[tile]}</b><span>Format envisagé</span></div><div class="metric"><b>${workNames[work]}</b><span>Type de travaux</span></div><div class="metric"><b>${patternNames[pattern]}</b><span>Disposition envisagée</span></div></div><h4>Conseil sur le support</h4><p>${supportAdvice[support]}</p><h4>Ordre conseillé des étapes</h4><ol>${list}</ol><h4>Pose et calepinage</h4><p>${patternAdvice}</p>${warningHtml}${notes?`<h4>Tes précisions</h4><p>${safe(notes)}</p>`:''}`;
+ $('assistantResults').classList.remove('hidden');
+}
+$('generateAdvice').onclick=generateAssistantAdvice;
+$('saveAssistantProject').onclick=()=>{
+ if(!assistantPlan){alert('Prépare d’abord ta feuille de route.');return}
+ const p=assistantPlan;
+ $('projectName').value=p.name;$('projectRoom').value=p.room;$('projectLength').value=p.L;$('projectWidth').value=p.W;
+ $('projectTile').value=p.tile==='unknown'?'À choisir':`Carrelage ${p.tile.replace('x',' × ')} cm`;
+ $('projectNotes').value=`Assistant CARRELO — ${p.work==='floor'?'Sol':p.work==='wall'?'Mur':'Sol et murs'}\nSupport : ${p.support}\nDisposition : ${p.pattern}\nSurface indicative : ${fmt(p.area,2)} m²\nÉtapes :\n- ${p.tasks.join('\n- ')}\nPrécisions : ${p.notes}`;
+ document.querySelector('[data-tab="projects"]').click();
+ $('projectName').focus();
+};
+$('sendToLayout').onclick=()=>{
+ if(!assistantPlan){alert('Prépare d’abord ta feuille de route.');return}
+ const p=assistantPlan;
+ $('layLength').value=p.L;$('layWidth').value=p.W;
+ if(p.tile!=='unknown'){const [w,h]=p.tile.split('x');$('layTileW').value=w;$('layTileH').value=h}
+ $('layPattern').value=p.pattern==='half'?'half':'straight';
+ document.querySelector('[data-tab="layout"]').click();
+};
+
 renderProjects();calculate();
 </script>
 </body></html>
