@@ -390,6 +390,7 @@ function packCutPieces(pieces, tileW, tileH, kerf) {
   return { bins: bins.length, placed: pieces.length };
 }
 
+function drawLayout(){
  const L=Number($('layLength').value),W=Number($('layWidth').value),j=Number($('layJoint').value)/1000;
  let tw=Number($('layTileW').value)/100,th=Number($('layTileH').value)/100;
  if($('layDirection').value==='rotate'){const t=tw;tw=th;th=t}
