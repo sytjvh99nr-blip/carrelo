@@ -54,6 +54,19 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 20px 25px
 .assistant-extra{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px}
 .assistant-extra p,.project-notes-text{margin:5px 0 0;white-space:normal;line-height:1.5;overflow-wrap:anywhere}
 @media(max-width:520px){.assistant-note-grid{grid-template-columns:1fr}}
+
+.budget-panel{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#f8faf7}
+.budget-panel h4{margin:0 0 8px;color:var(--green)}
+.budget-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.budget-grid label{display:block;font-size:12px;color:var(--muted)}
+.budget-grid input{width:100%;margin-top:4px;padding:9px;border:1px solid var(--line);border-radius:9px;box-sizing:border-box}
+.budget-results{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.budget-results div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px}
+.budget-results b{display:block;color:var(--green);font-size:15px}
+.budget-results span{font-size:11px;color:var(--muted)}
+.budget-total{font-size:19px;font-weight:800;color:var(--green);margin:8px 0}
+@media(max-width:420px){.budget-grid{grid-template-columns:1fr 1fr}}
+
 </style>
 </head>
 <body>
@@ -232,7 +245,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 20px 25px
  <div id="projectList"><div class="empty">Tu n'as pas encore de chantier.<br>Crée ton premier projet juste au-dessus.</div></div>
 </section>
 </main>
-<footer>CARRELO — Version de travail V3.2 — Deux modes de calepinage · Les quantités sont des estimations à vérifier sur chantier.</footer>
+<footer>CARRELO — Version de travail V4.3 — Deux modes de calepinage · Les quantités sont des estimations à vérifier sur chantier.</footer>
 <script>
 const $=id=>document.getElementById(id);
 let lastCalc=null, photosForEdit=[];
@@ -305,11 +318,40 @@ function formatProjectNotes(raw){
  }
  return `<section class="assistant-project-notes"><h4>${safe(title)}</h4><div class="assistant-note-grid">${details.map(([k,v])=>`<div><span>${safe(k)}</span><b>${safe(v)}</b></div>`).join('')}</div>${steps.length?`<h5>Feuille de route</h5><ol>${steps.map(x=>`<li>${safe(x)}</li>`).join('')}</ol>`:''}${extra.length?`<div class="assistant-extra"><b>Précisions</b><p>${safe(extra.join(' '))}</p></div>`:''}</section>`;
 }
+
+function renderBudgetPanel(p){
+ const e=p.materialEstimate||{};
+ const prices=e.prices||{};
+ const val=(k)=>prices[k]??'';
+ const results=e.results?`<div class="budget-results">
+ <div><b>${fmt(e.results.tileArea,2)} m²</b><span>Carrelage à prévoir (avec marge)</span></div>
+ <div><b>${fmt(e.results.tiles,0)}</b><span>Carreaux estimés</span></div>
+ <div><b>${fmt(e.results.adhesiveBags,0)} sacs</b><span>Colle (sacs de 25 kg)</span></div>
+ <div><b>${fmt(e.results.groutBags,0)} sacs</b><span>Joint (sacs de 5 kg)</span></div>
+ <div><b>${fmt(e.results.skirtingMl,2)} ml</b><span>Plinthes (périmètre théorique)</span></div>
+ <div><b>${fmt(e.results.profilePieces,0)} pièces</b><span>Profils (longueur saisie)</span></div>
+ </div><div class="budget-total">Total estimé : ${e.results.total===null?'Prix incomplets':fmt(e.results.total,2)+' €'}</div>`:'<p class="hint">Renseigne les prix puis lance le calcul pour obtenir les quantités et le budget.</p>';
+ return `<section class="budget-panel" data-budget-project="${safe(p.id)}"><h4>Budget matériaux V4.3</h4>
+ <p class="hint">Marge de carrelage 10 % · colle 5 kg/m² · sacs de colle 25 kg · sacs de joint 5 kg. Valeurs modifiables dans les prochaines versions.</p>
+ <div class="budget-grid">
+ <label>Carrelage (€/m²)<input type="number" min="0" step="0.01" data-price="tile" value="${safe(val('tile'))}" placeholder="Ex. 24.90"></label>
+ <label>Colle (€/sac de 25 kg)<input type="number" min="0" step="0.01" data-price="adhesive" value="${safe(val('adhesive'))}" placeholder="Ex. 18"></label>
+ <label>Joint (€/sac de 5 kg)<input type="number" min="0" step="0.01" data-price="grout" value="${safe(val('grout'))}" placeholder="Ex. 22"></label>
+ <label>Plinthes (€/mètre linéaire)<input type="number" min="0" step="0.01" data-price="skirting" value="${safe(val('skirting'))}" placeholder="Ex. 8"></label>
+ <label>Longueur de profils à prévoir (ml)<input type="number" min="0" step="0.1" data-price="profileMl" value="${safe(val('profileMl'))}" placeholder="Ex. 2.5"></label>
+ <label>Profil (€/pièce de 2,5 m)<input type="number" min="0" step="0.01" data-price="profile" value="${safe(val('profile'))}" placeholder="Ex. 12"></label>
+ </div>
+ <button class="secondary" type="button" data-budget-calc="${safe(p.id)}">Calculer mon budget matériaux</button>
+ ${results}
+ <p class="hint">Estimation indicative : le périmètre des plinthes ne déduit pas les portes. La consommation réelle de colle et de joint dépend du support, du peigne, du carreau et des fiches techniques. Vérifie les quantités sur chantier.</p>
+ </section>`;
+}
+
 function renderProjects(){
  const list=getProjects();$('projectCount').textContent=list.length+' chantier'+(list.length>1?'s':'');
  $('dashTotal').textContent=list.length;$('dashActive').textContent=list.filter(p=>p.status==='En cours').length;$('dashDone').textContent=list.filter(p=>p.status==='Terminé').length;
  if(!list.length){$('projectList').innerHTML="<div class='empty'>Tu n'as pas encore de chantier.<br>Crée ton premier projet juste au-dessus.</div>";return}
- $('projectList').innerHTML=list.map(p=>{const tasks=p.tasks||[],done=tasks.filter(t=>t.done).length,pct=tasks.length?Math.round(done/tasks.length*100):0;return `<article class="project"><div class="project-head"><div><h3>${safe(p.name)}</h3><p>${safe(p.room)} · ${safe(p.length||'—')} m × ${safe(p.width||'—')} m</p></div><span class="pill">${safe(p.status)}</span></div><div class="project-meta"><span>Budget : ${p.budget?fmt(Number(p.budget),2)+' €':'non renseigné'}</span>${p.start?`<span>Début : ${safe(p.start)}</span>`:''}${p.deadline?`<span>Fin prévue : ${safe(p.deadline)}</span>`:''}</div><p style="margin:12px 0 3px;font-size:13px;font-weight:700">Avancement des étapes : ${pct}% (${done}/${tasks.length})</p><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div><div class="task-list">${tasks.map((t,i)=>`<label class="task-item"><input type="checkbox" data-project="${safe(p.id)}" data-task="${i}" ${t.done?'checked':''}><span>${safe(t.label)}</span></label>`).join('')}</div><p style="margin-top:8px;font-size:13px">${safe(p.tile||'Carrelage non renseigné')}</p>${p.notes?formatProjectNotes(p.notes):''}${p.photos?.length?`<div class="photo-preview">${p.photos.map(src=>`<img src="${src}" alt="Photo du chantier">`).join('')}</div>`:''}<div class="actions"><button class="secondary" onclick="editProject('${p.id}')">Modifier</button><button class="danger" onclick="deleteProject('${p.id}')">Supprimer</button></div></article>`}).join('');
+ $('projectList').innerHTML=list.map(p=>{const tasks=p.tasks||[],done=tasks.filter(t=>t.done).length,pct=tasks.length?Math.round(done/tasks.length*100):0;return `<article class="project"><div class="project-head"><div><h3>${safe(p.name)}</h3><p>${safe(p.room)} · ${safe(p.length||'—')} m × ${safe(p.width||'—')} m</p></div><span class="pill">${safe(p.status)}</span></div><div class="project-meta"><span>Budget : ${p.budget?fmt(Number(p.budget),2)+' €':'non renseigné'}</span>${p.start?`<span>Début : ${safe(p.start)}</span>`:''}${p.deadline?`<span>Fin prévue : ${safe(p.deadline)}</span>`:''}</div><p style="margin:12px 0 3px;font-size:13px;font-weight:700">Avancement des étapes : ${pct}% (${done}/${tasks.length})</p><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div><div class="task-list">${tasks.map((t,i)=>`<label class="task-item"><input type="checkbox" data-project="${safe(p.id)}" data-task="${i}" ${t.done?'checked':''}><span>${safe(t.label)}</span></label>`).join('')}</div><p style="margin-top:8px;font-size:13px">${safe(p.tile||'Carrelage non renseigné')}</p>${p.notes?formatProjectNotes(p.notes):''}${renderBudgetPanel(p)}${p.photos?.length?`<div class="photo-preview">${p.photos.map(src=>`<img src="${src}" alt="Photo du chantier">`).join('')}</div>`:''}<div class="actions"><button class="secondary" onclick="editProject('${p.id}')">Modifier</button><button class="danger" onclick="deleteProject('${p.id}')">Supprimer</button></div></article>`}).join('');
 }
 async function loadPhotos(files){
  const arr=[];for(const f of [...files].slice(0,4)){if(!f.type.startsWith('image/'))continue;if(f.size>2*1024*1024){alert('Une photo dépasse 2 Mo et a été ignorée.');continue}
