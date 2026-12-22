@@ -67,6 +67,19 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 20px 25px
 .budget-total{font-size:19px;font-weight:800;color:var(--green);margin:8px 0}
 @media(max-width:420px){.budget-grid{grid-template-columns:1fr 1fr}}
 
+
+.control-panel{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#fbfcfa}
+.control-panel h4{margin:0 0 8px;color:var(--green)}
+.control-group{margin-top:12px}
+.control-group h5{margin:0 0 7px;font-size:13px;color:#46554c}
+.control-checks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.control-check{display:flex;align-items:flex-start;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px;font-size:12px;color:#46554c}
+.control-check input{width:17px;height:17px;flex:0 0 17px;margin:1px 0 0;accent-color:var(--green)}
+.control-status{font-size:13px;font-weight:800;color:var(--green);margin:9px 0}
+.control-note{margin-top:10px}
+.control-note textarea{min-height:70px;font-size:13px}
+@media(max-width:520px){.control-checks{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -245,7 +258,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 20px 25px
  <div id="projectList"><div class="empty">Tu n'as pas encore de chantier.<br>Crée ton premier projet juste au-dessus.</div></div>
 </section>
 </main>
-<footer>CARRELO — Version de travail V4.3 — Deux modes de calepinage · Les quantités sont des estimations à vérifier sur chantier.</footer>
+<footer>CARRELO — Version de travail V4.4 — Deux modes de calepinage · Les quantités sont des estimations à vérifier sur chantier.</footer>
 <script>
 const $=id=>document.getElementById(id);
 let lastCalc=null, photosForEdit=[];
@@ -347,11 +360,45 @@ function renderBudgetPanel(p){
  </section>`;
 }
 
+
+const CONTROL_GROUPS=[
+ {title:'Avant de commencer',items:[
+  ['support','Support identifié et propre'],
+  ['stability','Stabilité du support vérifiée'],
+  ['flatness','Planéité contrôlée avec une règle adaptée'],
+  ['cracks','Fissures et parties abîmées examinées'],
+  ['moisture','Humidité et conditions du support vérifiées'],
+  ['waterproof','Étanchéité des zones exposées à l’eau vérifiée si nécessaire']
+ ]},
+ {title:'Préparation de la pose',items:[
+  ['measurements','Mesures réelles, portes et seuils relevés'],
+  ['layout','Calepinage et coupes périphériques contrôlés'],
+  ['products','Compatibilité colle, carreaux et support vérifiée']
+ ]},
+ {title:'Pendant et après la pose',items:[
+  ['mix','Dosage et temps d’utilisation des produits respectés'],
+  ['coverage','Transfert/encollage contrôlé selon les préconisations'],
+  ['joints','Largeur des joints et délais de jointoiement respectés'],
+  ['movement','Joints de mouvement et points singuliers traités si nécessaires'],
+  ['cleaning','Nettoyage et protection de la pose réalisés']
+ ]}
+];
+function renderControlPanel(p){
+ const checks=p.controls||{},all=CONTROL_GROUPS.flatMap(g=>g.items),done=all.filter(x=>checks[x[0]]).length;
+ return `<section class="control-panel" data-control-project="${safe(p.id)}"><h4>Contrôle du chantier V4.4</h4>
+ <p class="hint">Coche les points vérifiés au fur et à mesure. Cette liste est une aide-mémoire : elle ne remplace ni les DTU, ni les notices fabricants, ni le diagnostic d’un professionnel.</p>
+ <div class="control-status">${done}/${all.length} points vérifiés</div>
+ <div class="progress-track"><div class="progress-fill" style="width:${Math.round(done/all.length*100)}%"></div></div>
+ ${CONTROL_GROUPS.map(g=>`<div class="control-group"><h5>${safe(g.title)}</h5><div class="control-checks">${g.items.map(([id,label])=>`<label class="control-check"><input type="checkbox" data-control="${id}" ${checks[id]?'checked':''}><span>${safe(label)}</span></label>`).join('')}</div></div>`).join('')}
+ <div class="control-note"><label>Notes de contrôle / points à revoir</label><textarea data-control-note placeholder="Ex. vérifier le seuil de porte, demander la fiche technique de la colle…">${safe(p.controlNote||'')}</textarea></div>
+ </section>`;
+}
+
 function renderProjects(){
  const list=getProjects();$('projectCount').textContent=list.length+' chantier'+(list.length>1?'s':'');
  $('dashTotal').textContent=list.length;$('dashActive').textContent=list.filter(p=>p.status==='En cours').length;$('dashDone').textContent=list.filter(p=>p.status==='Terminé').length;
  if(!list.length){$('projectList').innerHTML="<div class='empty'>Tu n'as pas encore de chantier.<br>Crée ton premier projet juste au-dessus.</div>";return}
- $('projectList').innerHTML=list.map(p=>{const tasks=p.tasks||[],done=tasks.filter(t=>t.done).length,pct=tasks.length?Math.round(done/tasks.length*100):0;return `<article class="project"><div class="project-head"><div><h3>${safe(p.name)}</h3><p>${safe(p.room)} · ${safe(p.length||'—')} m × ${safe(p.width||'—')} m</p></div><span class="pill">${safe(p.status)}</span></div><div class="project-meta"><span>Budget : ${p.budget?fmt(Number(p.budget),2)+' €':'non renseigné'}</span>${p.start?`<span>Début : ${safe(p.start)}</span>`:''}${p.deadline?`<span>Fin prévue : ${safe(p.deadline)}</span>`:''}</div><p style="margin:12px 0 3px;font-size:13px;font-weight:700">Avancement des étapes : ${pct}% (${done}/${tasks.length})</p><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div><div class="task-list">${tasks.map((t,i)=>`<label class="task-item"><input type="checkbox" data-project="${safe(p.id)}" data-task="${i}" ${t.done?'checked':''}><span>${safe(t.label)}</span></label>`).join('')}</div><p style="margin-top:8px;font-size:13px">${safe(p.tile||'Carrelage non renseigné')}</p>${p.notes?formatProjectNotes(p.notes):''}${renderBudgetPanel(p)}${p.photos?.length?`<div class="photo-preview">${p.photos.map(src=>`<img src="${src}" alt="Photo du chantier">`).join('')}</div>`:''}<div class="actions"><button class="secondary" onclick="editProject('${p.id}')">Modifier</button><button class="danger" onclick="deleteProject('${p.id}')">Supprimer</button></div></article>`}).join('');
+ $('projectList').innerHTML=list.map(p=>{const tasks=p.tasks||[],done=tasks.filter(t=>t.done).length,pct=tasks.length?Math.round(done/tasks.length*100):0;return `<article class="project"><div class="project-head"><div><h3>${safe(p.name)}</h3><p>${safe(p.room)} · ${safe(p.length||'—')} m × ${safe(p.width||'—')} m</p></div><span class="pill">${safe(p.status)}</span></div><div class="project-meta"><span>Budget : ${p.budget?fmt(Number(p.budget),2)+' €':'non renseigné'}</span>${p.start?`<span>Début : ${safe(p.start)}</span>`:''}${p.deadline?`<span>Fin prévue : ${safe(p.deadline)}</span>`:''}</div><p style="margin:12px 0 3px;font-size:13px;font-weight:700">Avancement des étapes : ${pct}% (${done}/${tasks.length})</p><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div><div class="task-list">${tasks.map((t,i)=>`<label class="task-item"><input type="checkbox" data-project="${safe(p.id)}" data-task="${i}" ${t.done?'checked':''}><span>${safe(t.label)}</span></label>`).join('')}</div>${renderControlPanel(p)}<p style="margin-top:8px;font-size:13px">${safe(p.tile||'Carrelage non renseigné')}</p>${p.notes?formatProjectNotes(p.notes):''}${renderBudgetPanel(p)}${p.photos?.length?`<div class="photo-preview">${p.photos.map(src=>`<img src="${src}" alt="Photo du chantier">`).join('')}</div>`:''}<div class="actions"><button class="secondary" onclick="editProject('${p.id}')">Modifier</button><button class="danger" onclick="deleteProject('${p.id}')">Supprimer</button></div></article>`}).join('');
 }
 async function loadPhotos(files){
  const arr=[];for(const f of [...files].slice(0,4)){if(!f.type.startsWith('image/'))continue;if(f.size>2*1024*1024){alert('Une photo dépasse 2 Mo et a été ignorée.');continue}
@@ -365,7 +412,7 @@ $('saveProject').onclick=async()=>{
  const name=$('projectName').value.trim();if(!name){alert('Donne un nom à ton chantier.');return}
  const list=getProjects(),id=$('projectId').value||('p'+Date.now());
  const old=list.find(p=>p.id===id);
- const p={id,name,room:$('projectRoom').value,status:$('projectStatus').value,length:$('projectLength').value,width:$('projectWidth').value,budget:$('projectBudget').value,tile:$('projectTile').value.trim(),notes:$('projectNotes').value.trim(),start:$('projectStart').value,deadline:$('projectDeadline').value,tasks:old?.tasks||DEFAULT_TASKS.map(label=>({label,done:false})),photos:photosForEdit.length?photosForEdit:(old?.photos||[]),updatedAt:new Date().toISOString()};
+ const p={id,name,room:$('projectRoom').value,status:$('projectStatus').value,length:$('projectLength').value,width:$('projectWidth').value,budget:$('projectBudget').value,tile:$('projectTile').value.trim(),notes:$('projectNotes').value.trim(),start:$('projectStart').value,deadline:$('projectDeadline').value,tasks:old?.tasks||DEFAULT_TASKS.map(label=>({label,done:false})),controls:old?.controls||{},controlNote:old?.controlNote||'',materialEstimate:old?.materialEstimate||null,photos:photosForEdit.length?photosForEdit:(old?.photos||[]),updatedAt:new Date().toISOString()};
  const idx=list.findIndex(x=>x.id===id);if(idx>=0)list[idx]=p;else list.unshift(p);
  if(putProjects(list)){clearForm();renderProjects();alert('Chantier enregistré sur cet appareil.')}
 };
@@ -396,7 +443,22 @@ $('projectList').addEventListener('click',e=>{
  p.materialEstimate={prices,results:{area,tileArea,tiles,adhesiveKg,adhesiveBags,groutKg,groutBags,skirtingMl,profileMl,profilePieces,total:allPrices?total:null}};
  if(putProjects(list))renderProjects();
 });
-$('projectList').addEventListener('change',e=>{const box=e.target;if(!box.matches('input[type=checkbox][data-project]'))return;const list=getProjects(),p=list.find(x=>x.id===box.dataset.project),i=Number(box.dataset.task);if(!p||!p.tasks[i])return;p.tasks[i].done=box.checked;if(putProjects(list))renderProjects()});
+$('projectList').addEventListener('change',e=>{
+ const target=e.target,list=getProjects();
+ if(target.matches('input[type=checkbox][data-project]')){
+  const p=list.find(x=>x.id===target.dataset.project),i=Number(target.dataset.task);
+  if(!p||!p.tasks[i])return;p.tasks[i].done=target.checked;if(putProjects(list))renderProjects();return;
+ }
+ const panel=target.closest('[data-control-project]');if(!panel)return;
+ const p=list.find(x=>String(x.id)===String(panel.dataset.controlProject));if(!p)return;
+ if(target.matches('input[data-control]')){p.controls=p.controls||{};p.controls[target.dataset.control]=target.checked;putProjects(list);renderProjects()}
+});
+$('projectList').addEventListener('input',e=>{
+ const target=e.target;if(!target.matches('textarea[data-control-note]'))return;
+ const panel=target.closest('[data-control-project]');if(!panel)return;
+ const list=getProjects(),p=list.find(x=>String(x.id)===String(panel.dataset.controlProject));if(!p)return;
+ p.controlNote=target.value;putProjects(list);
+});
 $('calculate').onclick=calculate;
 
 function updateLayoutMode(){
