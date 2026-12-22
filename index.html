@@ -372,6 +372,30 @@ $('saveProject').onclick=async()=>{
 window.editProject=id=>{const p=getProjects().find(x=>x.id===id);if(!p)return;$('projectId').value=p.id;$('projectName').value=p.name;$('projectRoom').value=p.room;$('projectStatus').value=p.status;$('projectLength').value=p.length;$('projectWidth').value=p.width;$('projectBudget').value=p.budget;$('projectStart').value=p.start||'';$('projectDeadline').value=p.deadline||'';$('projectTile').value=p.tile;$('projectNotes').value=p.notes;photosForEdit=p.photos||[];$('photoPreview').innerHTML=photosForEdit.map(s=>`<img src="${s}" alt="Photo du chantier">`).join('');$('formTitle').textContent='Modifier le chantier';$('saveProject').textContent='Enregistrer les modifications';$('projectFormCard').scrollIntoView({behavior:'smooth',block:'start'})};
 window.deleteProject=id=>{if(!confirm('Supprimer ce chantier ? Cette action est définitive sur cet appareil.'))return;putProjects(getProjects().filter(p=>p.id!==id));renderProjects()};
 $('saveAsProject').onclick=()=>{const r=lastCalc||readCalc();if(!r)return;$('projectLength').value=$('length').value;$('projectWidth').value=$('width').value;$('projectName').value='Mon chantier — '+new Date().toLocaleDateString('fr-FR');$('projectBudget').value=r.hasPrice?r.budget.toFixed(2):'';$('projectTile').value=`Carrelage ${r.tileW} × ${r.tileH} cm`;$('projectRoom').value='Autre';document.querySelector('[data-tab="projects"]').click();$('projectName').focus()};
+$('projectList').addEventListener('click',e=>{
+ const btn=e.target.closest('button[data-budget-calc]');if(!btn)return;
+ const id=btn.dataset.budgetCalc,list=getProjects(),p=list.find(x=>String(x.id)===String(id));if(!p)return;
+ const panel=btn.closest('[data-budget-project]'),prices={};
+ panel.querySelectorAll('[data-price]').forEach(input=>{prices[input.dataset.price]=input.value===''?'':Math.max(0,Number(input.value)||0)});
+ const L=Math.max(0,Number(p.length)||0),W=Math.max(0,Number(p.width)||0),area=L*W;
+ if(!area){alert('Ajoute d’abord la longueur et la largeur du chantier dans Modifier.');return}
+ const match=String(p.tile||'').match(/(\d+(?:[.,]\d+)?)\s*[×xX]\s*(\d+(?:[.,]\d+)?)/);
+ const tw=match?Number(match[1].replace(',','.')):60,th=match?Number(match[2].replace(',','.')):60;
+ const tileUnit=tw*th/10000,tileArea=area*1.10,tiles=Math.ceil(tileArea/tileUnit);
+ const adhesiveKg=area*5,adhesiveBags=Math.ceil(adhesiveKg/25);
+ const groutKgM2=((tw+th)/(tw*th))*3*9*1.6,groutKg=area*groutKgM2,groutBags=Math.ceil(groutKg/5);
+ const skirtingMl=2*(L+W),profileMl=Math.max(0,Number(prices.profileMl)||0),profilePieces=Math.ceil(profileMl/2.5);
+ const costs=[];
+ if(prices.tile!=='')costs.push(tileArea*Number(prices.tile));
+ if(prices.adhesive!=='')costs.push(adhesiveBags*Number(prices.adhesive));
+ if(prices.grout!=='')costs.push(groutBags*Number(prices.grout));
+ if(prices.skirting!=='')costs.push(skirtingMl*Number(prices.skirting));
+ if(prices.profile!=='')costs.push(profilePieces*Number(prices.profile));
+ const allPrices=['tile','adhesive','grout','skirting','profile'].every(k=>prices[k]!=='');
+ const total=costs.length?costs.reduce((a,b)=>a+b,0):null;
+ p.materialEstimate={prices,results:{area,tileArea,tiles,adhesiveKg,adhesiveBags,groutKg,groutBags,skirtingMl,profileMl,profilePieces,total:allPrices?total:null}};
+ if(putProjects(list))renderProjects();
+});
 $('projectList').addEventListener('change',e=>{const box=e.target;if(!box.matches('input[type=checkbox][data-project]'))return;const list=getProjects(),p=list.find(x=>x.id===box.dataset.project),i=Number(box.dataset.task);if(!p||!p.tasks[i])return;p.tasks[i].done=box.checked;if(putProjects(list))renderProjects()});
 $('calculate').onclick=calculate;
 
